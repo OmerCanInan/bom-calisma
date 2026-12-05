@@ -29,5 +29,5 @@ def coz(komut):                              # ← tip parametresi kalktı
         return f"{tip:<7} rs1={rs1} rs2={rs2} sabit={sabit}"
     return f"{tip:<7} (henüz desteklenmiyor)"   # ← tanınmayan formatlar için
 
-for k in [0x006283b3, 0x00128293, 0x000e2283, 0x007e2023, 0x027e2423]:
+for k in [0x00128293]:
     print(f"{hex(k):<11}", coz(k))           # ← 5 komutun hepsi
