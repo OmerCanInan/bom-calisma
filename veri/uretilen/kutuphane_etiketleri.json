@@ -1,0 +1,262 @@
+[
+  {
+    "satir": 0,
+    "id": "K001",
+    "olay_turu": "kalp_krizi"
+  },
+  {
+    "satir": 1,
+    "id": "K002",
+    "olay_turu": "kalp_krizi"
+  },
+  {
+    "satir": 2,
+    "id": "K003",
+    "olay_turu": "kalp_krizi"
+  },
+  {
+    "satir": 3,
+    "id": "K004",
+    "olay_turu": "nefes_darligi"
+  },
+  {
+    "satir": 4,
+    "id": "K005",
+    "olay_turu": "nefes_darligi"
+  },
+  {
+    "satir": 5,
+    "id": "K006",
+    "olay_turu": "nefes_darligi"
+  },
+  {
+    "satir": 6,
+    "id": "K007",
+    "olay_turu": "bilinc_kaybi"
+  },
+  {
+    "satir": 7,
+    "id": "K008",
+    "olay_turu": "bilinc_kaybi"
+  },
+  {
+    "satir": 8,
+    "id": "K009",
+    "olay_turu": "bilinc_kaybi"
+  },
+  {
+    "satir": 9,
+    "id": "K010",
+    "olay_turu": "trafik_kazasi"
+  },
+  {
+    "satir": 10,
+    "id": "K011",
+    "olay_turu": "trafik_kazasi"
+  },
+  {
+    "satir": 11,
+    "id": "K012",
+    "olay_turu": "trafik_kazasi"
+  },
+  {
+    "satir": 12,
+    "id": "K013",
+    "olay_turu": "sikismali_kaza"
+  },
+  {
+    "satir": 13,
+    "id": "K014",
+    "olay_turu": "sikismali_kaza"
+  },
+  {
+    "satir": 14,
+    "id": "K015",
+    "olay_turu": "sikismali_kaza"
+  },
+  {
+    "satir": 15,
+    "id": "K016",
+    "olay_turu": "yangin"
+  },
+  {
+    "satir": 16,
+    "id": "K017",
+    "olay_turu": "yangin"
+  },
+  {
+    "satir": 17,
+    "id": "K018",
+    "olay_turu": "yangin"
+  },
+  {
+    "satir": 18,
+    "id": "K019",
+    "olay_turu": "soba_zehirlenmesi"
+  },
+  {
+    "satir": 19,
+    "id": "K020",
+    "olay_turu": "soba_zehirlenmesi"
+  },
+  {
+    "satir": 20,
+    "id": "K021",
+    "olay_turu": "soba_zehirlenmesi"
+  },
+  {
+    "satir": 21,
+    "id": "K022",
+    "olay_turu": "silahli_saldiri"
+  },
+  {
+    "satir": 22,
+    "id": "K023",
+    "olay_turu": "silahli_saldiri"
+  },
+  {
+    "satir": 23,
+    "id": "K024",
+    "olay_turu": "silahli_saldiri"
+  },
+  {
+    "satir": 24,
+    "id": "K025",
+    "olay_turu": "kavga"
+  },
+  {
+    "satir": 25,
+    "id": "K026",
+    "olay_turu": "kavga"
+  },
+  {
+    "satir": 26,
+    "id": "K027",
+    "olay_turu": "kavga"
+  },
+  {
+    "satir": 27,
+    "id": "K028",
+    "olay_turu": "dusme_yaralanma"
+  },
+  {
+    "satir": 28,
+    "id": "K029",
+    "olay_turu": "dusme_yaralanma"
+  },
+  {
+    "satir": 29,
+    "id": "K030",
+    "olay_turu": "dusme_yaralanma"
+  },
+  {
+    "satir": 30,
+    "id": "K031",
+    "olay_turu": "dogum"
+  },
+  {
+    "satir": 31,
+    "id": "K032",
+    "olay_turu": "dogum"
+  },
+  {
+    "satir": 32,
+    "id": "K033",
+    "olay_turu": "ilac_zehirlenmesi"
+  },
+  {
+    "satir": 33,
+    "id": "K034",
+    "olay_turu": "ilac_zehirlenmesi"
+  },
+  {
+    "satir": 34,
+    "id": "K035",
+    "olay_turu": "ilac_zehirlenmesi"
+  },
+  {
+    "satir": 35,
+    "id": "K036",
+    "olay_turu": "hipotermi"
+  },
+  {
+    "satir": 36,
+    "id": "K037",
+    "olay_turu": "hipotermi"
+  },
+  {
+    "satir": 37,
+    "id": "K038",
+    "olay_turu": "cig"
+  },
+  {
+    "satir": 38,
+    "id": "K039",
+    "olay_turu": "cig"
+  },
+  {
+    "satir": 39,
+    "id": "K040",
+    "olay_turu": "hirsizlik"
+  },
+  {
+    "satir": 40,
+    "id": "K041",
+    "olay_turu": "hirsizlik"
+  },
+  {
+    "satir": 41,
+    "id": "K042",
+    "olay_turu": "hirsizlik"
+  },
+  {
+    "satir": 42,
+    "id": "K043",
+    "olay_turu": "kayip_kisi"
+  },
+  {
+    "satir": 43,
+    "id": "K044",
+    "olay_turu": "kayip_kisi"
+  },
+  {
+    "satir": 44,
+    "id": "K045",
+    "olay_turu": "gurultu"
+  },
+  {
+    "satir": 45,
+    "id": "K046",
+    "olay_turu": "gurultu"
+  },
+  {
+    "satir": 46,
+    "id": "K047",
+    "olay_turu": "asilsiz"
+  },
+  {
+    "satir": 47,
+    "id": "K048",
+    "olay_turu": "asilsiz"
+  },
+  {
+    "satir": 48,
+    "id": "K049",
+    "olay_turu": "asilsiz"
+  },
+  {
+    "satir": 49,
+    "id": "K050",
+    "olay_turu": "asilsiz"
+  },
+  {
+    "satir": 50,
+    "id": "K051",
+    "olay_turu": "asilsiz"
+  },
+  {
+    "satir": 51,
+    "id": "K052",
+    "olay_turu": "asilsiz"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "model": "BAAI/bge-m3",
+  "boyut": 128,
+  "satir": 52,
+  "bicim": "int8, satır satır (row-major)",
+  "olcek": 217.49909885190385,
+  "aciklama_olcek": "8-bit değer = yuvarla(normalize vektör x olcek); gelen çağrı da aynı ölçekle çevrilir",
+  "pca_egitim_metni": 653,
+  "korunan_bilgi": 0.9381,
+  "parmak_izi": "a43dd6f53c5c723d",
+  "dogrulama_olcumu": {
+    "1024_float": 0.7979,
+    "64_float": 0.7461,
+    "64_8bit": 0.7409,
+    "64_korunan_bilgi": 0.8071,
+    "128_float": 0.7668,
+    "128_8bit": 0.7617,
+    "128_korunan_bilgi": 0.9381,
+    "256_float": 0.7617,
+    "256_8bit": 0.7617,
+    "256_korunan_bilgi": 0.9911
+  },
+  "dogrulama_cagri_sayisi": 193
+}
