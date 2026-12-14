@@ -7,7 +7,9 @@ authors = [
     { name = "OmerCanInan", email = "omer1243a@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "sentence-transformers>=6.3.0",
+]
 
 [project.scripts]
 bom-calisma = "bom_calisma:main"
