@@ -144,3 +144,36 @@ telsiz/personel/mekân sorunları; 1M yük testi; ayrıntılı bütçe ve ticari
 
 Netleştirme: "assembly ile işlemci arasına katman" şart değil; mimaride herhangi bir yer değişebilir.
 VY projesinde veri yapıları sıfırdan yazılmalı.
+
+## 9. EK — 14 Aralık gece (v2'den sonra alınan kararlar)
+**Yapılanlar (commit'li, push kullanıcıda):** `0cad7e0` test çağrılarına `bolum` (601 egitim / 200 dogrulama / 199 test;
+30 elle çağrı test'te; grup ve aynı arayan bölünmez). `48f3514` `hazirlik/vektor_hazirla.py` + `veri/uretilen/`
+(pca.npz, kutuphane_vektorleri.bin 52×128 int8 = 6656 B, kutuphane_etiketleri.json, vektor_bilgi.json).
+Önbellek `veri/onbellek/ham_vektorler.npz` (ham 1024, float16, parmak izi = model + metinler sha256) gitignore'da.
+Ayrıca `test_cagrilari_harita.png` (1000 çağrı Erzurum yol ağı üzerinde) kullanıcıya gönderildi.
+
+**İlk ölçüm (doğrulama, 193 çağrı, 1-NN tür doğruluğu):** 1024 float %79,8 · 64: %74,6/%74,1(8bit) ·
+**128: %76,7/%76,2(8bit)** · 256: %76,2/%76,2. Korunan bilgi %93,8, ölçek 217,5. bge-m3 yükleme 3,1 sn,
+metin başına 97 ms (CPU, GPU yok). → 128 + 8-bit kararı doğrulandı.
+**Bekleyen (kullanıcı "sonra bakalım" dedi, kafası karıştı):** kütüphaneye örnek ekleme (tür başına 6–8, önerilen)
+veya tür ortalama vektörü; yanlış bilinen çağrıların incelenmesi (önbellek stage edilip incelenebilir).
+
+**Tasarım kararları:**
+- Kütüphane vektörleri = düz 2B dizi (52×128, int8, art arda) + etiket dizisi. Vektör veritabanı YOK
+  (52 vektör için gereksiz, BOM/VY'yi kara kutuya sokar). Gerçek kurulumda geçmiş çağrı araması olursa düşünülebilir.
+- KD-tree sadece konum için (2 boyut); vektörler için değil.
+- Çağrı durumları (kullanıcının fikri): **bekliyor = max-heap**, **işlemde = hash (çağrı no → birim)**,
+  **işlemden çıktı = arşiv listesi (`arsiv.jsonl`, sona ekleme)**. Kayıtların kendisi tek ana hash tabloda
+  (çağrı no → kayıt); yapılar sadece numara tutar. Birleştirme bekleyen + işlemdeki çağrılarla yapılır
+  (KD-tree bu ikisini içerir), arayan geçmişi arşivden beslenir.
+- Hash tablo kendi yazımı: asal dolap sayısı, %75 dolulukta büyütme, tüm haneleri kullanan kural, zincirleme.
+  Kullanıcıya vestiyer benzetmesiyle anlatıldı (1/11/111 çakışma örneği).
+- Canlı sistem öğrenmez; yeni çağrılar bölüme girmez. Gerçek kurulumda kapanan vakalarla periyodik,
+  insan kontrollü yeniden eğitim (KVKK) — sistem analizine not olarak düşülebilir.
+
+**Optimizasyon planı (kodlamada yapılacak):** A1 bge-m3 açılışta yükle + ısıt · A2 kütüphane .bin önceden hazır ·
+A3 normalize (karşılaştırmada bölme yok) · A4 Groq'a ~5 sn zaman sınırı → yerel Whisper · B4 toplu doğruluk testi
+Python referansıyla, simülatörde 20–30 çağrı + eşitlik kontrolü · B5 yük testi metinle.
+**Kurulum bekleyen:** yedek Whisper `large-v3-turbo` int8 (faster-whisper) indirilecek (kullanıcı onayladı);
+çift bge-m3 kopyası (2,27 GB) silme önerildi, cevap yok. Üretilecek: `yol_grafi.json` (Dijkstra için önişlenmiş),
+`asilsiz_model.json` (AI-2), `arsiv.jsonl`.
