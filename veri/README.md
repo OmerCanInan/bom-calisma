@@ -20,7 +20,13 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 - Test çağrılarına özellikle zor durumlar: şiveli, kesik kesik, yazım hatalı, yabancı dil, hafife alınan kritik durumlar.
 - 10 bin senaryoluk yük testi bu çağrılardan **türetilerek** (konum ve zaman değiştirilerek) üretilecektir.
 
-## Mevcut durum (sürüm 1)
-- Olay kütüphanesi: 18 olay türü, 52 örnek
-- Riskli ifadeler: 48
-- Test çağrıları: 30 (19 KIRMIZI, 5 TURUNCU, 6 SARI; 3 birleştirme grubu)
+## Mevcut durum
+- Olay kütüphanesi (sürüm 1): 18 olay türü, 52 örnek
+- Riskli ifadeler (sürüm 1): 48
+- Test çağrıları (sürüm 2): **1000 çağrı**
+  - 30'u elle yazılmış (`kaynak: elle`), 970'i elle yazılmış ifade kalıplarından türetilmiş (`kaynak: turetilmis`)
+  - Seviye: 541 KIRMIZI, 189 TURUNCU, 270 SARI; 230 asılsız
+  - 68 birleştirme grubu (180 çağrı, 2–4 çağrılık), 22 güncelleme (increase-key) çağrısı
+  - 21 tekrar arayan numara (76 çağrı)
+  - Zorluk etiketleri: 91 şive, 91 panik, 91 ses→metin hatası, 49 çelişki, 36 kütüphanede olmayan olay, 31 hafife alınan kritik durum, 21 yabancı dil, 16 prompt injection
+  - Konumlar Erzurum yol ağındaki gerçek düğümlerden seçilmiştir
