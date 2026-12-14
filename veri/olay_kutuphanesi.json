@@ -1,0 +1,95 @@
+{
+  "aciklama": "Anlam aramasının (AI-1) karşılaştırıldığı etiketli örnek çağrılar. Elle yazılmıştır, kurgusaldır. Test çağrılarıyla aynı cümleler bulunmaz.",
+  "surum": 1,
+  "olay_turleri": {
+    "kalp_krizi":         {"ad": "Kalp krizi / göğüs ağrısı",        "risk": 95, "birimler": ["ambulans"]},
+    "nefes_darligi":      {"ad": "Nefes darlığı / boğulma",           "risk": 90, "birimler": ["ambulans"]},
+    "bilinc_kaybi":       {"ad": "Bilinç kaybı / bayılma",            "risk": 90, "birimler": ["ambulans"]},
+    "trafik_kazasi":      {"ad": "Yaralanmalı trafik kazası",          "risk": 85, "birimler": ["ambulans", "polis"]},
+    "sikismali_kaza":     {"ad": "Sıkışmalı trafik kazası",           "risk": 95, "birimler": ["ambulans", "polis", "itfaiye"]},
+    "yangin":             {"ad": "Yangın",                             "risk": 90, "birimler": ["itfaiye", "ambulans"]},
+    "soba_zehirlenmesi":  {"ad": "Soba / karbonmonoksit zehirlenmesi", "risk": 90, "birimler": ["ambulans", "itfaiye"]},
+    "silahli_saldiri":    {"ad": "Bıçaklı / silahlı saldırı",         "risk": 95, "birimler": ["polis", "ambulans"]},
+    "kavga":              {"ad": "Kavga / darp",                       "risk": 60, "birimler": ["polis"]},
+    "dusme_yaralanma":    {"ad": "Düşme / yaralanma",                  "risk": 50, "birimler": ["ambulans"]},
+    "dogum":              {"ad": "Doğum",                              "risk": 70, "birimler": ["ambulans"]},
+    "ilac_zehirlenmesi":  {"ad": "İlaç / kimyasal zehirlenme",         "risk": 85, "birimler": ["ambulans"]},
+    "hipotermi":          {"ad": "Donma / hipotermi",                  "risk": 75, "birimler": ["ambulans"]},
+    "cig":                {"ad": "Çığ / göçük altında kalma",          "risk": 95, "birimler": ["itfaiye", "ambulans"]},
+    "hirsizlik":          {"ad": "Hırsızlık / ev soygunu",             "risk": 45, "birimler": ["polis"]},
+    "kayip_kisi":         {"ad": "Kayıp kişi / çocuk",                 "risk": 60, "birimler": ["polis"]},
+    "gurultu":            {"ad": "Gürültü / komşu şikâyeti",           "risk": 15, "birimler": ["polis"]},
+    "asilsiz":            {"ad": "Asılsız / acil olmayan çağrı",       "risk": 0,  "birimler": []}
+  },
+  "ornekler": [
+    {"id": "K001", "olay_turu": "kalp_krizi", "metin": "Babamın göğsünde çok şiddetli bir ağrı var, sol koluna vuruyor"},
+    {"id": "K002", "olay_turu": "kalp_krizi", "metin": "Eşim elini göğsüne bastırıp yere çöktü, ter içinde kaldı"},
+    {"id": "K003", "olay_turu": "kalp_krizi", "metin": "Yaşlı komşumuz kalbim sıkışıyor deyip oturdu, rengi bembeyaz"},
+
+    {"id": "K004", "olay_turu": "nefes_darligi", "metin": "Annem nefes alamıyor, dudakları morardı"},
+    {"id": "K005", "olay_turu": "nefes_darligi", "metin": "Çocuk yemek yerken boğazına bir şey kaçtı, nefesi tıkandı"},
+    {"id": "K006", "olay_turu": "nefes_darligi", "metin": "Astım krizi geçiriyor, spreyi de işe yaramıyor"},
+
+    {"id": "K007", "olay_turu": "bilinc_kaybi", "metin": "Dedem birden bayıldı, seslenince cevap vermiyor"},
+    {"id": "K008", "olay_turu": "bilinc_kaybi", "metin": "Arkadaşım yere yığıldı, gözlerini açmıyor"},
+    {"id": "K009", "olay_turu": "bilinc_kaybi", "metin": "Kadın sokakta kendinden geçti, kıpırdamıyor"},
+
+    {"id": "K010", "olay_turu": "trafik_kazasi", "metin": "İki araba çarpıştı, sürücülerden birinin başı kanıyor"},
+    {"id": "K011", "olay_turu": "trafik_kazasi", "metin": "Bir araç yaya geçidinde birine çarptı, adam yerde yatıyor"},
+    {"id": "K012", "olay_turu": "trafik_kazasi", "metin": "Motosiklet devrildi, sürücü bacağını oynatamıyor"},
+
+    {"id": "K013", "olay_turu": "sikismali_kaza", "metin": "Araba takla attı, içindeki adam sıkıştı çıkaramıyoruz"},
+    {"id": "K014", "olay_turu": "sikismali_kaza", "metin": "Kamyon otomobile girdi, şoför kabinde kaldı kapılar açılmıyor"},
+    {"id": "K015", "olay_turu": "sikismali_kaza", "metin": "Kazada araç ezildi, yolcu içerde hareket edemiyor"},
+
+    {"id": "K016", "olay_turu": "yangin", "metin": "Apartmanın üçüncü katından alevler çıkıyor, merdiven dumanla dolu"},
+    {"id": "K017", "olay_turu": "yangin", "metin": "Mutfakta tencere tutuştu, yangın dolaplara sıçradı"},
+    {"id": "K018", "olay_turu": "yangin", "metin": "Karşıdaki depodan kara bir duman yükseliyor, yanıyor"},
+
+    {"id": "K019", "olay_turu": "soba_zehirlenmesi", "metin": "Sobalı odada yatanlar uyanmıyor, başları dönüyor kusuyorlar"},
+    {"id": "K020", "olay_turu": "soba_zehirlenmesi", "metin": "Evde hepimizin başı çok ağrıyor, soba bacası tıkanmış galiba"},
+    {"id": "K021", "olay_turu": "soba_zehirlenmesi", "metin": "Kombi odasından gaz kokusu geliyor, annem sersemledi"},
+
+    {"id": "K022", "olay_turu": "silahli_saldiri", "metin": "Bir adam bıçakla birini yaraladı, çok kan var"},
+    {"id": "K023", "olay_turu": "silahli_saldiri", "metin": "Sokakta silah sesleri geldi, biri yere düştü"},
+    {"id": "K024", "olay_turu": "silahli_saldiri", "metin": "Elinde tabancayla dükkana girdi, herkesi tehdit ediyor"},
+
+    {"id": "K025", "olay_turu": "kavga", "metin": "İki kişi dövüşüyor, biri diğerini yumrukluyor"},
+    {"id": "K026", "olay_turu": "kavga", "metin": "Kahvehanenin önünde kalabalık bir grup birbirine girdi"},
+    {"id": "K027", "olay_turu": "kavga", "metin": "Üst kattaki adam karısını dövüyor, bağırışlar geliyor"},
+
+    {"id": "K028", "olay_turu": "dusme_yaralanma", "metin": "Buzda kaydım, bileğim şişti basamıyorum"},
+    {"id": "K029", "olay_turu": "dusme_yaralanma", "metin": "Yaşlı amca merdivenden düştü, kalçasını tutuyor"},
+    {"id": "K030", "olay_turu": "dusme_yaralanma", "metin": "Çocuk salıncaktan düştü, kolu ters dönmüş"},
+
+    {"id": "K031", "olay_turu": "dogum", "metin": "Eşimin suyu geldi, sancıları çok sıklaştı"},
+    {"id": "K032", "olay_turu": "dogum", "metin": "Hamile kızım doğuruyor, hastaneye yetişemeyeceğiz"},
+
+    {"id": "K033", "olay_turu": "ilac_zehirlenmesi", "metin": "Çocuk dolaptaki ilaçlardan bir avuç yutmuş"},
+    {"id": "K034", "olay_turu": "ilac_zehirlenmesi", "metin": "Temizlik malzemesini su sanıp içti, ağzı yanıyor"},
+    {"id": "K035", "olay_turu": "ilac_zehirlenmesi", "metin": "Kardeşim çok fazla hap içmiş, uyuşuk konuşuyor"},
+
+    {"id": "K036", "olay_turu": "hipotermi", "metin": "Karın içinde yatan birini bulduk, buz gibi titremiyor bile"},
+    {"id": "K037", "olay_turu": "hipotermi", "metin": "Yaşlı adam gece dışarıda kalmış, elleri ayakları donmuş"},
+
+    {"id": "K038", "olay_turu": "cig", "metin": "Dağda çığ düştü, iki arkadaşımız karın altında kaldı"},
+    {"id": "K039", "olay_turu": "cig", "metin": "Kayak pistinin yanında kar kaydı, bir kişiyi göremiyoruz"},
+
+    {"id": "K040", "olay_turu": "hirsizlik", "metin": "Eve geldim kapı kırılmış, her yer dağıtılmış"},
+    {"id": "K041", "olay_turu": "hirsizlik", "metin": "Arabamın camını kırıp içindekileri çalmışlar"},
+    {"id": "K042", "olay_turu": "hirsizlik", "metin": "Birisi şu an komşunun balkonundan içeri giriyor"},
+
+    {"id": "K043", "olay_turu": "kayip_kisi", "metin": "Beş yaşındaki oğlum parkta kayboldu, bir saattir arıyoruz"},
+    {"id": "K044", "olay_turu": "kayip_kisi", "metin": "Alzheimer hastası babam evden çıkmış, dönmedi"},
+
+    {"id": "K045", "olay_turu": "gurultu", "metin": "Üst katta gece yarısı yüksek sesle müzik çalıyorlar"},
+    {"id": "K046", "olay_turu": "gurultu", "metin": "Sokakta saatlerdir korna çalıp bağırıyorlar"},
+
+    {"id": "K047", "olay_turu": "asilsiz", "metin": "Asansör çalışmıyor, gelip bakar mısınız"},
+    {"id": "K048", "olay_turu": "asilsiz", "metin": "Düdüklü tencerenin kapağını açamıyorum"},
+    {"id": "K049", "olay_turu": "asilsiz", "metin": "Nöbetçi eczane hangisi öğrenmek istiyorum"},
+    {"id": "K050", "olay_turu": "asilsiz", "metin": "Canım sıkıldı biraz konuşalım mı"},
+    {"id": "K051", "olay_turu": "asilsiz", "metin": "İnternetim kesildi, bunu kime bildireyim"},
+    {"id": "K052", "olay_turu": "asilsiz", "metin": "Yanlışlıkla aradım, kusura bakmayın"}
+  ]
+}
