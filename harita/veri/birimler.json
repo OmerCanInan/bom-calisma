@@ -1,0 +1,287 @@
+{
+  "kaynak": "erzurum_birimler.json (OpenStreetMap, ODbL - © OpenStreetMap katkıcıları), elle temizlendi",
+  "durum_degerleri": [
+    "musait",
+    "yolda",
+    "olay_yerinde"
+  ],
+  "notlar": [
+    "Araç sayıları gerçek değil, demo için varsayılmıştır.",
+    "OSM'de 112 ambulans istasyonlarının çoğu işaretli olmadığından ambulanslar hastanelerde konuşlandırılmıştır."
+  ],
+  "cikarilan_kayitlar": [
+    "Erzurum İbn-i Sina Aile Sağlığı Merkezi (aile sağlığı merkezi, hastane değil)",
+    "İsimsiz hastane kaydı (Aziziye ASH istasyonunun tekrarı)",
+    "Yunus Emre Polis Lojmanları (lojman, karakol değil)",
+    "Aziziye Kaymakamlık Lojmanı Polis Noktası (lojman, karakol değil)",
+    "Dadaşkent Polis Merkezi ikinci kaydı (aynı yer iki kez girilmiş)"
+  ],
+  "istasyonlar": [
+    {
+      "id": "HAS-1",
+      "tur": "hastane",
+      "ad": "Numune Hastanesi",
+      "lat": 39.909038,
+      "lon": 41.2669226,
+      "osm": "way/376978171"
+    },
+    {
+      "id": "HAS-2",
+      "tur": "hastane",
+      "ad": "Erzurum Bölge Eğitim Ve Araştırma Hastanesi",
+      "lat": 39.8876067,
+      "lon": 41.2366137,
+      "osm": "way/401171482"
+    },
+    {
+      "id": "HAS-3",
+      "tur": "hastane",
+      "ad": "Palandöken Devlet Hastanesi",
+      "lat": 39.9007459,
+      "lon": 41.2677478,
+      "osm": "way/475213937"
+    },
+    {
+      "id": "HAS-4",
+      "tur": "hastane",
+      "ad": "Atatürk Üniversitesi Araştırma Hastanesi",
+      "lat": 39.8967584,
+      "lon": 41.2410005,
+      "osm": "way/1574769833"
+    },
+    {
+      "id": "HAS-5",
+      "tur": "hastane",
+      "ad": "Özel Buhara Hastanesi",
+      "lat": 39.8961504,
+      "lon": 41.2727695,
+      "osm": "way/507482002"
+    },
+    {
+      "id": "ASH-1",
+      "tur": "ambulans_istasyonu",
+      "ad": "Aziziye 2 Nolu Acil Sağlık Hizmetleri İstasyonu",
+      "lat": 39.9163185,
+      "lon": 41.1992726,
+      "osm": "way/1346602879"
+    },
+    {
+      "id": "POL-1",
+      "tur": "polis",
+      "ad": "Erzurum İl Emniyet Müdürlüğü",
+      "lat": 39.8989042,
+      "lon": 41.2952405,
+      "osm": "way/1121632572"
+    },
+    {
+      "id": "POL-2",
+      "tur": "polis",
+      "ad": "Yakutiye İlçe Emniyet Müdürlüğü",
+      "lat": 39.9042912,
+      "lon": 41.2675913,
+      "osm": "way/375408438"
+    },
+    {
+      "id": "POL-3",
+      "tur": "polis",
+      "ad": "Gölbaşı Polis Merkezi Amirliği",
+      "lat": 39.9094237,
+      "lon": 41.2880305,
+      "osm": "node/14206193101"
+    },
+    {
+      "id": "POL-4",
+      "tur": "polis",
+      "ad": "Gürcükapı Polis Merkezi Amirliği",
+      "lat": 39.9118661,
+      "lon": 41.2721704,
+      "osm": "node/14206239303"
+    },
+    {
+      "id": "POL-5",
+      "tur": "polis",
+      "ad": "Şehit Murat Ellik Polis Merkezi",
+      "lat": 39.8935513,
+      "lon": 41.2674995,
+      "osm": "way/522634283"
+    },
+    {
+      "id": "POL-6",
+      "tur": "polis",
+      "ad": "Dadaşkent Şehit Birol İli Polis Merkezi",
+      "lat": 39.9131978,
+      "lon": 41.1950003,
+      "osm": "way/1346602868"
+    },
+    {
+      "id": "ITF-1",
+      "tur": "itfaiye",
+      "ad": "İtfaiye Daire Başkanlığı",
+      "lat": 39.9030332,
+      "lon": 41.2921882,
+      "osm": "way/1121632578"
+    },
+    {
+      "id": "ITF-2",
+      "tur": "itfaiye",
+      "ad": "Hilalkent İtfaiye",
+      "lat": 39.9512396,
+      "lon": 41.2972045,
+      "osm": "node/10130646289"
+    }
+  ],
+  "birimler": [
+    {
+      "id": "AMB-01",
+      "tur": "ambulans",
+      "istasyon": "HAS-1",
+      "lat": 39.909038,
+      "lon": 41.2669226,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-02",
+      "tur": "ambulans",
+      "istasyon": "HAS-1",
+      "lat": 39.909038,
+      "lon": 41.2669226,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-03",
+      "tur": "ambulans",
+      "istasyon": "HAS-2",
+      "lat": 39.8876067,
+      "lon": 41.2366137,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-04",
+      "tur": "ambulans",
+      "istasyon": "HAS-2",
+      "lat": 39.8876067,
+      "lon": 41.2366137,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-05",
+      "tur": "ambulans",
+      "istasyon": "HAS-3",
+      "lat": 39.9007459,
+      "lon": 41.2677478,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-06",
+      "tur": "ambulans",
+      "istasyon": "HAS-4",
+      "lat": 39.8967584,
+      "lon": 41.2410005,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-07",
+      "tur": "ambulans",
+      "istasyon": "HAS-4",
+      "lat": 39.8967584,
+      "lon": 41.2410005,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-08",
+      "tur": "ambulans",
+      "istasyon": "HAS-5",
+      "lat": 39.8961504,
+      "lon": 41.2727695,
+      "durum": "musait"
+    },
+    {
+      "id": "AMB-09",
+      "tur": "ambulans",
+      "istasyon": "ASH-1",
+      "lat": 39.9163185,
+      "lon": 41.1992726,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-01",
+      "tur": "polis",
+      "istasyon": "POL-1",
+      "lat": 39.8989042,
+      "lon": 41.2952405,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-02",
+      "tur": "polis",
+      "istasyon": "POL-1",
+      "lat": 39.8989042,
+      "lon": 41.2952405,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-03",
+      "tur": "polis",
+      "istasyon": "POL-2",
+      "lat": 39.9042912,
+      "lon": 41.2675913,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-04",
+      "tur": "polis",
+      "istasyon": "POL-3",
+      "lat": 39.9094237,
+      "lon": 41.2880305,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-05",
+      "tur": "polis",
+      "istasyon": "POL-4",
+      "lat": 39.9118661,
+      "lon": 41.2721704,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-06",
+      "tur": "polis",
+      "istasyon": "POL-5",
+      "lat": 39.8935513,
+      "lon": 41.2674995,
+      "durum": "musait"
+    },
+    {
+      "id": "POL-07",
+      "tur": "polis",
+      "istasyon": "POL-6",
+      "lat": 39.9131978,
+      "lon": 41.1950003,
+      "durum": "musait"
+    },
+    {
+      "id": "ITF-01",
+      "tur": "itfaiye",
+      "istasyon": "ITF-1",
+      "lat": 39.9030332,
+      "lon": 41.2921882,
+      "durum": "musait"
+    },
+    {
+      "id": "ITF-02",
+      "tur": "itfaiye",
+      "istasyon": "ITF-1",
+      "lat": 39.9030332,
+      "lon": 41.2921882,
+      "durum": "musait"
+    },
+    {
+      "id": "ITF-03",
+      "tur": "itfaiye",
+      "istasyon": "ITF-2",
+      "lat": 39.9512396,
+      "lon": 41.2972045,
+      "durum": "musait"
+    }
+  ]
+}
