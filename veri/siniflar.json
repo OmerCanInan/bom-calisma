@@ -1,0 +1,209 @@
+{
+  "aciklama": "Sınıflandırıcının (AI-6) 18 olay türü. \"indeks\" sırası ağırlık satırlarının sırasıdır; değiştirilirse model yeniden eğitilmelidir.",
+  "surum": 1,
+  "siniflar": [
+    {
+      "indeks": 0,
+      "kod": "kalp_krizi",
+      "ad": "Kalp krizi / göğüs ağrısı",
+      "risk": 95,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 37
+    },
+    {
+      "indeks": 1,
+      "kod": "nefes_darligi",
+      "ad": "Nefes darlığı / boğulma",
+      "risk": 90,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 35
+    },
+    {
+      "indeks": 2,
+      "kod": "bilinc_kaybi",
+      "ad": "Bilinç kaybı / bayılma",
+      "risk": 90,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 37
+    },
+    {
+      "indeks": 3,
+      "kod": "trafik_kazasi",
+      "ad": "Yaralanmalı trafik kazası",
+      "risk": 85,
+      "birimler": [
+        "ambulans",
+        "polis"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 48
+    },
+    {
+      "indeks": 4,
+      "kod": "sikismali_kaza",
+      "ad": "Sıkışmalı trafik kazası",
+      "risk": 95,
+      "birimler": [
+        "ambulans",
+        "polis",
+        "itfaiye"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 20
+    },
+    {
+      "indeks": 5,
+      "kod": "yangin",
+      "ad": "Yangın",
+      "risk": 90,
+      "birimler": [
+        "itfaiye",
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 49
+    },
+    {
+      "indeks": 6,
+      "kod": "soba_zehirlenmesi",
+      "ad": "Soba / karbonmonoksit zehirlenmesi",
+      "risk": 90,
+      "birimler": [
+        "ambulans",
+        "itfaiye"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 18
+    },
+    {
+      "indeks": 7,
+      "kod": "silahli_saldiri",
+      "ad": "Bıçaklı / silahlı saldırı",
+      "risk": 95,
+      "birimler": [
+        "polis",
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 24
+    },
+    {
+      "indeks": 8,
+      "kod": "kavga",
+      "ad": "Kavga / darp",
+      "risk": 60,
+      "birimler": [
+        "polis"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 38
+    },
+    {
+      "indeks": 9,
+      "kod": "dusme_yaralanma",
+      "ad": "Düşme / yaralanma",
+      "risk": 50,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 34
+    },
+    {
+      "indeks": 10,
+      "kod": "dogum",
+      "ad": "Doğum",
+      "risk": 70,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 2,
+      "egitim_cagrisi": 10
+    },
+    {
+      "indeks": 11,
+      "kod": "ilac_zehirlenmesi",
+      "ad": "İlaç / kimyasal zehirlenme",
+      "risk": 85,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 16
+    },
+    {
+      "indeks": 12,
+      "kod": "hipotermi",
+      "ad": "Donma / hipotermi",
+      "risk": 75,
+      "birimler": [
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 2,
+      "egitim_cagrisi": 13
+    },
+    {
+      "indeks": 13,
+      "kod": "cig",
+      "ad": "Çığ / göçük altında kalma",
+      "risk": 95,
+      "birimler": [
+        "itfaiye",
+        "ambulans"
+      ],
+      "kutuphane_ornegi": 2,
+      "egitim_cagrisi": 7
+    },
+    {
+      "indeks": 14,
+      "kod": "hirsizlik",
+      "ad": "Hırsızlık / ev soygunu",
+      "risk": 45,
+      "birimler": [
+        "polis"
+      ],
+      "kutuphane_ornegi": 3,
+      "egitim_cagrisi": 20
+    },
+    {
+      "indeks": 15,
+      "kod": "kayip_kisi",
+      "ad": "Kayıp kişi / çocuk",
+      "risk": 60,
+      "birimler": [
+        "polis"
+      ],
+      "kutuphane_ornegi": 2,
+      "egitim_cagrisi": 11
+    },
+    {
+      "indeks": 16,
+      "kod": "gurultu",
+      "ad": "Gürültü / komşu şikâyeti",
+      "risk": 15,
+      "birimler": [
+        "polis"
+      ],
+      "kutuphane_ornegi": 2,
+      "egitim_cagrisi": 24
+    },
+    {
+      "indeks": 17,
+      "kod": "asilsiz",
+      "ad": "Asılsız / acil olmayan çağrı",
+      "risk": 0,
+      "birimler": [],
+      "kutuphane_ornegi": 6,
+      "egitim_cagrisi": 138
+    }
+  ]
+}

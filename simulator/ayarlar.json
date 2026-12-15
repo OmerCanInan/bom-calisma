@@ -1,0 +1,77 @@
+{
+  "aciklama": "Simülatör ayarları. Ölçümlerde değiştirilen tek şey \"mimari\" ve \"dallanma_tahmini\"dir.",
+  "surum": "0.1-taslak",
+  "mimari": "hibrit",
+  "mimari_secenekleri": [
+    "risc",
+    "cisc",
+    "hibrit"
+  ],
+  "bellek": {
+    "yapi": "harvard",
+    "yapi_durumu": "taslak, teori sonrası kesinleşecek",
+    "komut_bellegi_bayt": 16384,
+    "veri_bellegi_bayt": 65536,
+    "veri_yerlesimi": {
+      "cagri_vektoru": {
+        "adres": 0,
+        "bayt": 128
+      },
+      "agirliklar": {
+        "adres": 256,
+        "bayt": 2304,
+        "not": "18 × 128, int8, satır satır"
+      },
+      "sapmalar": {
+        "adres": 2560,
+        "bayt": 72,
+        "not": "18 × int32"
+      },
+      "skorlar": {
+        "adres": 2688,
+        "bayt": 72,
+        "not": "18 × int32, sonuç"
+      }
+    }
+  },
+  "pipeline": {
+    "asamalar": [
+      "IF",
+      "ID",
+      "EX",
+      "MEM",
+      "WB"
+    ],
+    "forwarding": true,
+    "dallanma_cozumu": "EX",
+    "yanlis_tahmin_cezasi_cevrim": 2
+  },
+  "dallanma_tahmini": {
+    "yontem": "perceptron",
+    "secenekler": [
+      "yok",
+      "2bit",
+      "perceptron"
+    ],
+    "2bit": {
+      "tablo_boyutu": 64
+    },
+    "perceptron": {
+      "tablo_boyutu": 64,
+      "gecmis_uzunlugu": 12,
+      "esik_formulu": "1.93 × gecmis_uzunlugu + 14",
+      "agirlik_bit": 8
+    }
+  },
+  "cache": {
+    "acik": false,
+    "durum": "isteğe bağlı",
+    "satir_bayt": 16,
+    "satir_sayisi": 64
+  },
+  "iz": {
+    "acik": true,
+    "dosya": "iz/son_calisma.json",
+    "not": "Görüntüleyici bu dosyayı okur"
+  }
+}
