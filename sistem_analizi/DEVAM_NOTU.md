@@ -177,3 +177,72 @@ Python referansıyla, simülatörde 20–30 çağrı + eşitlik kontrolü · B5 
 **Kurulum bekleyen:** yedek Whisper `large-v3-turbo` int8 (faster-whisper) indirilecek (kullanıcı onayladı);
 çift bge-m3 kopyası (2,27 GB) silme önerildi, cevap yok. Üretilecek: `yol_grafi.json` (Dijkstra için önişlenmiş),
 `asilsiz_model.json` (AI-2), `arsiv.jsonl`.
+
+## 10. EK — 15 Aralık (proje ikiye ayrıldı)
+**Karar:** 2 ayrı proje, 2 ayrı sistem analizi, 2 ayrı repo (varsayım: C:\BOM_calisma = BOM, yeni C:\VY_calisma = VY).
+Mevcut Claude Doc sistem analizi (Bölüm 1–2) **VY'nin** olacak; VY'ye göre düzenlenecek (sadece sadeleştirme değil).
+BOM için ayrı belge sonra yazılacak. Konu ikisinde de 112.
+**Bağlantı:** VY puanlama adımında BOM'u dış servis olarak çağırır. Sözleşme önerisi (onay bekliyor):
+giriş metin → çıkış {metin, olay_turu, anlam_puani, cevrim_sayisi}, ayrı HTTP servisi (örn. 127.0.0.1:8100).
+BOM cevap vermezse VY sadece kelime puanıyla devam eder.
+**Kullanıcının VY akışı (kabul edildi, eklemelerle):** 112 aranır → ses→metin (VY'de) → kaydedilir →
+paralel: BOM'a yollanır + kelime risk skoru → toplam puan/renk/çelişki → asılsızlık → birleştirme →
+yönlendirmeyi bekler (increase-key) → yönlendirici ekranı → sistem en iyi 3 birimi önerir → ekip atar →
+birim ekranı → işlemde → dönüt → arşiv. Dosyalar: VY_akisi.drawio, BOM_akisi.drawio, VY_veri_haritasi.drawio
+(kullanıcıya gönderildi). Diyagram sayfası: https://claude.ai/artifact/F4AXr9WAVbeZNwF8FhCX5Z (alt kısmı eski ortak tasarım).
+**Yerel modeller:** Groq bırakılıyor. faster-whisper large-v3-turbo (kurulu), bge-m3 (kurulu), LLM için Ollama
+(qwen2.5-coder:7b önerildi). GPU: RTX 3050 Laptop 4 GB; CUDA'lı PyTorch kurulumu bekliyor (pyproject'e cu130 index, onay yok).
+**VY hocasının zorunlu şartı:** seçmeli sıralama, eklemeli sıralama, Big-O, önbellekleme.
+- Seçmeli sıralama: en iyi 3 birim (kısmi, O(k·n)).
+- Eklemeli sıralama: yönetici ekran listesi (neredeyse sıralı) + arşiv (zamana göre).
+- **ÖNBELLEK YERİ (kesin): LRU ROTA ÖNBELLEĞİ** — sevk adımında. Anahtar (birimin bulunduğu düğüm, olay yeri düğümü)
+  → en kısa yol + süre. Hash + çift bağlı liste, O(1). Önbellekte yoksa Dijkstra/A* çalışır, sonucu yazar; dolunca
+  en uzun süre kullanılmayan atılır. Gerekçe: birleşen çağrılar aynı noktayı ister, kart tekrar açılır, merkezde aynı
+  caddeler; birimler hareket ettiği için tüm yollar önceden hesaplanamaz. Ölçüm: isabet oranı, önbellekli/önbelleksiz süre,
+  boyut denemesi 16/64/256. Ek olarak "önhesaplama" diye anılacak: yol_grafi.json ve ekran listesi. (İşlemci cache'i BOM konusu, ayrı.)
+- Big-O tablosu her yapı için sistem analizine girecek + 10K yük testinde ölçüm.
+**Kalıcılık:** veritabanı yok; çalışırken bellek yapıları, diskte JSON (açılışta okunan) + arsiv.jsonl.
+Öneri (onay bekliyor): olaylar.jsonl işlem günlüğü (WAL), çökünce yeniden oynatılarak yapılar kurulur.
+UML sınıf diyagramı yerine VY'de ana diyagram veri haritası; şablonda UML başlığı varsa kısa ek olarak kalır.
+Eşzamanlılık önerisi: tek sıra + üstlenme ("İnceleniyor" 4. durum, onay yok) + sürüm numarası; test: 5 sahte yönetici aynı ambulans → 1 kabul 4 ret.
+**BOM hocasının ek notları (15 Ara):** sosyal/güncel alan, 5 aşama mantığı sosyal olaya eşlenmeli, RISC/CISC karşılaştırması,
+benchmark + performans analizi, assembly. Kabul edilen: 5 aşama ↔ 112 eşleme tablosu (anlatım), RISC / CISC / hibrit
+karşılaştırması (deney; simülatörde mimari seçimi ayarı, canlıda hibrit), benchmark: normal gün 1000 çağrı + afet (deprem) senaryosu 10K.
+Bunlar akış şemasında değil, BOM analizinin test/performans bölümünde. BOM girişi artık METİN (ses→metin VY'de).
+AI-2 (lojistik regresyon) VY'den çıkarılması önerildi; AI-5 VY'de isteğe bağlı. Ses örnekleri sorunu kalktı (BOM metin alıyor).
+
+## 11. EK — 15 Aralık öğleden sonra (VY ekranları)
+**VY ekranları (kabul):** 1 Arayan uygulaması (giriş yok, mikrofon + konum) · 2 Giriş ekranı (rolüne göre yönlendirir) ·
+3 Çağrı karşılayıcı (metni görür/düzeltir/elle yazar; BOM yedek yolu) · 4 Yönlendirici (bekleyen liste eklemeli sıralı +
+Leaflet harita + bilgi kartı + en iyi 3 birim + atama + geri al + işlemde) · 5 Birim ekranı (TEK sayfa, içerik giriş yapan
+birime göre; türe özel küçük alan; "olaydaki diğer birimler") · 6 Test ve ölçüm paneli (akıt, afet senaryosu, LRU isabet,
+sıralama karşılaştırma, genel durum özeti). Karşılayıcı ile yönlendirici AYRI (kullanıcı: "olabildiğince kullanılabilir").
+Kullanıcı yönetimi ekranı yok (hazırlık betiği). BOM: 1 simülasyon görüntüleyici.
+**Yetki:** süzme MOTORDA yapılır (ekranda gizlemek değil). Kural tablosu önerildi (onay bekliyor): olay türü/adres/renk/rota/
+güvenlik uyarısı/diğer birimlerin tür-konum-durumu herkese; hasta bilgisi sadece ambulans; şüpheli/suç ayrıntısı sadece polis;
+arayan numarası ve asılsızlık geçmişi sadece yönlendirici. Yetki tablosu = hash (rol → alanlar). KVKK Md.4 ölçülülük.
+**Şifre doğrulama (kabul edildi):** pbkdf2_hmac + kullanıcıya özel tuz, kullanicilar.json (gitignore, hazırlık betiği üretir),
+oturum anahtarı (secrets) → hash tablosu {kullanıcı, rol, bitiş ~8 saat}, 5 dk'da 5 yanlışta kilit (kayan pencere).
+Analize not: gerçekte kurum kimlik sistemi + iki aşamalı doğrulama.
+**HTTPS (sonraya bırakıldı):** öneri mkcert (yerel) + sunumda yedek Cloudflare Tunnel; mikrofon ve şifre için gerekli (LAN'da).
+**Kullanılabilirlik ilkeleri (kabul):** en az tıklama (önerilen birim tek tık), klavye kısayolları (N/1–3/Enter/Esc),
+renk + yazı + simge, kritik çağrıda SADECE görsel uyarı (yanıp sönme) — **SES ÇALMA YOK** (kullanıcı istemedi),
+geri alınabilirlik (atama/birleştirme, yığın), canlı güncelleme (WebSocket), durum etiketleri, açık hata mesajları,
+büyük/okunaklı/Türkçe (birim ekranı tablet/telefon).
+
+## 12. EK — 15 Aralık 14:20 (planlama cevapları)
+Teslim tarihleri: belli değil. VY hocasının tam şart listesi: yok (bilinen: sıralama/seçmeli/eklemeli/Big-O/önbellek).
+**Teslim biçimi: CANLI DEMO + CANLI SUNUM** (iki ders). Kabul ölçütü yok: "yapılabilen en iyisi".
+Kabul: olaylar.jsonl (WAL) · yetki kural tablosu · repolar ayrı · hastane verisi indirilecek · demo kullanıcıları gerektikçe ·
+10K üretici sonra · risk planı sistem analizinde. Açıklama istenenler: VY–BOM sözleşmesi, "İnceleniyor", AI-2/AI-5.
+Sıradaki iş: ekran taslakları (yönlendirici ekranından başlanarak).
+**15 Ara 14:25:** VY–BOM sözleşmesi KABUL (sabit biçimde gider, sabit biçimde gelir). "İnceleniyor" kilidi **30 sn**
+(60 değil). Ekran taslakları (Design canvas): https://claude.ai/artifact/WuQEbxN12FRJobGBmJqnTF — Yönlendirici,
+Karşılayıcı, Birim (telefon), Arayan (telefon), Giriş, Test paneli. AI kapsamlarının tam listesi istendi, konuşulacak.
+**15 Ara 14:31:** AI-2 VY'de KALIYOR (kullanıcı: "en işlevsel AI'lardan biri"). Asılsız olasılığı, asılsız etiketli METİNLERDEN
+öğrenilecek (lojistik regresyon, sıfırdan; eğitim 601 / doğrulama 200 / test 199 bölümleri). Arayan geçmişi kuralı "düz kodlama".
+Açık: özellikler sadece metin mi, metin + arayan geçmişi mi (öneri: ikisi birden, geçmiş modele özellik olarak girsin). Sadece işaret koyar, puan/sırayı değiştirmez.
+**15 Ara 14:36:** BOM'da **Seçenek A** kabul: bge-m3 (hazır, "göz") + KENDİ SINIFLANDIRICIMIZ ("beyin", AI-6): 128 boyutlu
+8-bit vektörden 18 olay türü; sıfırdan yazılıp eğitim bölümü + kütüphane ile eğitilir; ağırlıklar 18×128 int8 (~2,4 KB);
+ÇIKARIM BİZİM İŞLEMCİMİZDE assembly ile (çarp-topla = aynı özel komut); 52 örnek yerine 18 çarpım. Risk puanı softmax yerine
+logit/arama tablosuyla. Doğruluk 1-NN (%76,2) ile doğrulama bölümünde karşılaştırılacak. Hız/maliyet tahmini kullanıcıya verildi.
