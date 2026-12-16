@@ -153,7 +153,7 @@ Aciliyet kararı ve ekip seçimi saniyeler kısalırsa ekip çıkış süresi de
 
 **Donanım ve ağ gereksinimleri (ön değerlendirme)**
 
-- Sunucu (FastAPI ve WebSocket), veri yapıları ve yerel ses→metin modeli tek bir dizüstü bilgisayarda çalışır. Geliştirmede kullanılan bilgisayarda 4 GB belleğe sahip bir ekran kartı (RTX 3050) bulunur; ses→metin modeli bu kartta çalışır.
+- Sunucu (FastAPI ve WebSocket), veri yapıları ve yerel ses→metin modeli tek bir dizüstü bilgisayarda çalışır. Geliştirmede kullanılan bilgisayarda 4 GB belleğe sahip bir ekran kartı (RTX 3050) bulunur; ses→metin modelinin bu kartta çalışacağı varsayılmaktadır (varsayımsal; ekran kartı desteği henüz kurulmamıştır).
 - İnternet yalnızca harita verisinin ve modellerin bir kez indirilmesi için gereklidir. Çağrı verisi bilgisayardan dışarı çıkmaz.
 - Ekranlar aynı bilgisayardan ya da yerel ağdaki başka cihazlardan (telefon, tablet) tarayıcıyla açılır.
 
@@ -162,7 +162,7 @@ Aciliyet kararı ve ekip seçimi saniyeler kısalırsa ekip çıkış süresi de
 | Bağlantı | Yöntem | Not |
 | --- | --- | --- |
 | Ekranlar ↔ motor | WebSocket | Canlı güncelleme; her ekran kendi rolüne göre süzülmüş veri alır |
-| Motor → yerel Whisper | Python çağrısı | Ses→metin, ekran kartında |
+| Motor → yerel Whisper | Python çağrısı | Ses→metin, ekran kartında (planlanan) |
 | Motor → BOM servisi | Yerel HTTP | Dış sistem. Giden: çağrı metni. Gelen: {metin, olay türü, anlam puanı, çevrim sayısı}. Cevap gelmezse yalnızca kelime puanı kullanılır |
 | Motor → harita | OpenStreetMap verisi | Yol grafı bir kez kurulur |
 | 112 ve kurum sistemleri | — | Kapsam dışı |
@@ -191,7 +191,7 @@ Kaydın kendisi yalnızca ana kayıt tablosunda durur; diğer yapılar yalnızca
 **Performans ve ölçeklenebilirlik**
 
 - Hedef yük setleri: 1 çağrı, eşzamanlı 100 çağrı, 10 bin sentetik senaryo (afet anındaki çağrı patlamasını temsil eder).
-- Darboğaz adayları: ekran kartı olmadan ses→metin (çağrı başına 10–30 sn) ve 35 bin düğümlü yol ağında Dijkstra. İkincisi LRU rota önbelleği ve A\* ile hafifletilir.
+- Darboğaz adayları: ekran kartı olmadan ses→metin (çağrı başına 10–30 sn, varsayımsal) ve 35 bin düğümlü yol ağında Dijkstra. İkincisi LRU rota önbelleği ve A\* ile hafifletilir.
 - Birden fazla yönetici aynı anda çalışabilir; istekler motorda tek sırada işlendiği için iki kişi aynı birimi aynı anda atayamaz.
 - Büyük ölçeklenebilirlik bu prototipin hedefi değildir.
 
@@ -211,7 +211,7 @@ Kaydın kendisi yalnızca ana kayıt tablosunda durur; diğer yapılar yalnızca
 
 | İhtiyaç | Seçim | Değerlendirilen alternatif | Gerekçe |
 | --- | --- | --- | --- |
-| Ses→metin | Yerel Whisper (faster-whisper, large-v3-turbo, int8) | Groq Whisper (bulut), Azure Speech | Çağrı verisi bilgisayardan çıkmaz (KVKK Md. 6 ve 9); kota sınırı yoktur; ekran kartında yeterince hızlıdır |
+| Ses→metin | Yerel Whisper (faster-whisper, large-v3-turbo, int8) | Groq Whisper (bulut), Azure Speech | Çağrı verisi bilgisayardan çıkmaz (KVKK Md. 6 ve 9); kota sınırı yoktur; ekran kartında yeterince hızlı olması beklenir (varsayımsal) |
 | Anlam puanı | BOM servisi (dış sistem) | Aynı modelin VY içinde ayrıca çalıştırılması | İki proje birbirinden bağımsız kalır; VY yalnızca sabit biçimli bir sonucu kullanır |
 | Asılsızlık tahmini (AI-2) | Sıfırdan yazılmış lojistik regresyon | Hazır makine öğrenmesi kütüphanesi | Ağırlıkları okunabilir ve açıklanabilir; tasarım ilkesine uygundur |
 | LLM (AI-5, isteğe bağlı) | Ollama + yerel açık model | Bulut LLM | Veri dışarı çıkmaz |
@@ -234,7 +234,7 @@ Kaydın kendisi yalnızca ana kayıt tablosunda durur; diğer yapılar yalnızca
 
 - Tüm modeller ve araçlar yereldir; dış bir servise ya da kotaya bağımlılık yoktur.
 - Tek dış bağımlılık BOM servisidir. Sabit bir sözleşmeyle bağlanır ve cevap vermediğinde sistem yedek yolla çalışmaya devam eder.
-- Ekran kartı olmayan bir bilgisayarda ses→metin yavaşlar (çağrı başına 10–30 sn). Bu durumda demo metin girişiyle yapılabilir.
+- Ekran kartı olmayan bir bilgisayarda ses→metin yavaşlar (çağrı başına 10–30 sn, varsayımsal). Bu durumda demo metin girişiyle yapılabilir.
 
 **Lisans ve maliyet**
 
@@ -247,9 +247,9 @@ Kullanılan tüm bileşenler açık kaynaktır; lisans maliyeti 0 TL'dir. Lisans
 | Mevcut adım | Sistemle birlikte |
 | --- | --- |
 | Çağrı alıcı dinler ve karar verir | Dinlemeye devam eder; yanında canlı transkript ve bilgi kartı görür |
-| Çağrılar personelin sırasıyla işlenir | Çağrılar puana göre sıralı bir kuyrukta görünür |
+| Çağrıların hangi sırayla ele alınacağına personel karar verir | Çağrılar puana göre sıralı bir kuyrukta görünür |
 | Yönlendirici en yakın ekibi kendisi arar | Haritada en uygun 3 birim, varış süreleriyle önerilir |
-| Birden fazla yönlendirici aynı çağrıya bakabilir | Çağrıyı açan yönetici onu üstlenir; diğerleri kilitli görür (30 sn işlem yapılmazsa kilit kalkar) |
+| — (yeni adım) | Birden fazla yönetici aynı kuyruğu görür; çağrıyı açan yönetici onu üstlenir; diğerleri kilitli görür (30 sn işlem yapılmazsa kilit kalkar) |
 | Asılsız çağrı konuşarak anlaşılır | "Asılsız olabilir" etiketi görünür; karar yine personeldedir |
 
 Yönetmelikteki roller (Md. 12, 14) ve kayıt süreleri (Md. 25) değişmez. Yeni bir rol ya da kadro gerekmez.
@@ -287,11 +287,12 @@ Metin gelene kadar çağrının puanı hesaplanamaz. Bu süre boyunca çağrı "
 | Risk | Önlem |
 | --- | --- |
 | Gerçek bir acil çağrının düşük puan alması | Son kararı personel verir; düşük puanlı çağrılar da kuyrukta görünür kalır |
-| Asılsız etiketi nedeniyle gerçek bir çağrının ihmal edilmesi | Etiket puanı ve sırayı değiştirmez |
+| Asılsız etiketi nedeniyle gerçek bir çağrının ihmal edilmesi | AI-2'nin asılsızlık etiketi puanı ve sırayı değiştirmez |
+| BOM'un metni "asılsız" olarak sınıflandırması (anlam puanı 0, toplam puan en fazla 30) | Bu, AI-2 etiketinden ayrıdır: metin acil bir durum anlatmıyorsa anlam puanı düşer. Yanlış sınıflandırmaya karşı kelime puanı yüksekse çelişki uyarısı zorunlu çıkar ve çağrı personelin önüne getirilir |
 | Ses→metin dönüşümünün yanlış olması | Personel sesi zaten dinler; çelişki uyarısı çıkar, puan düzeltilebilir |
 | Ses→metin dönüşümünün hiç çalışmaması | Kademeli yedek; çağrı "değerlendirme bekliyor" etiketiyle orta öncelikte bekler |
 | BOM servisine ulaşılamaması | Yalnızca kelime puanı kullanılır; çağrılar sıralanmaya devam eder |
-| İki yöneticinin aynı birimi aynı anda ataması | İstekler tek sırada işlenir; ilk gelen kabul edilir, ikinciye yeni öneri sunulur |
+| İki yöneticinin aynı birimi aynı anda ataması | İstekler tek sırada işlenir; ilk gelen kabul edilir, diğerleri reddedilir ve onlara yeni birim önerisi sunulur |
 
 **1.1.2.5. EKONOMİK FİZİBİLİTE**
 
@@ -302,7 +303,7 @@ Metin gelene kadar çağrının puanı hesaplanamaz. Bu süre boyunca çağrı "
 | Donanım | 0 TL | Mevcut dizüstü bilgisayar kullanılır |
 | Yazılım ve lisans | 0 TL | Açık kaynak bileşenler ve yerel modeller (bkz. 1.1.2.3) |
 | Harita verisi | 0 TL | OpenStreetMap |
-| İnsan emeği | 1 kişi × 14 gün | Proje tek kişilik ekip tarafından yürütülür; projenin tek gerçek maliyet kalemidir |
+| İnsan emeği | 1 kişi × 15 gün | Proje tek kişilik ekip tarafından yürütülür; projenin tek gerçek maliyet kalemidir |
 
 **Yinelenen (işletme) maliyetler**
 
@@ -383,10 +384,10 @@ Proje 15 günlük bir takvimle planlanmıştır. Proje tek kişilik ekip tarafı
 | 2 | Teori | Big-O gösterimi, karmaşıklık analizi, özyineleme |
 | 3 | Teori | Dizi, bağlı liste, yığın, kuyruk, hash tablosu |
 | 4 | Teori | Ağaçlar, heap, trie, KD-ağacı, Union-Find |
-| 5 | Teori | Graf, Dijkstra ve A\*, seçmeli ve eklemeli sıralama, LRU önbelleği, lojistik regresyon |
+| 5 | Teori | Graf, Dijkstra ve A\*, seçmeli ve eklemeli sıralama, LRU önbelleği |
 | 6 | MVP | Çağrı modeli, ana kayıt tablosu, trie ile kelime puanı, max-heap, yönlendirici ekranının ilk hâli |
-| 7 | Puanlama | Yerel Whisper, BOM servisine bağlantı ve yedek yol, toplam puan ve çelişki uyarısı |
-| 8 | Asılsızlık | Arayan geçmişi (kayan pencere), AI-2 asılsızlık modeli |
+| 7 | Puanlama | Yerel Whisper, BOM servisine bağlantı (sözleşmeye göre cevap veren sahte BOM ile) ve yedek yol, toplam puan ve çelişki uyarısı |
+| 8 | Asılsızlık | Lojistik regresyon (kısa teori), arayan geçmişi (kayan pencere), AI-2 asılsızlık modeli |
 | 9 | Birleştirme | KD-ağacı, Union-Find, geri alma yığını, increase-key |
 | 10 | Sevk | Yol grafı, Dijkstra / A\*, LRU rota önbelleği, seçmeli sıralama ile en iyi 3 birim |
 | 11 | Durumlar | Bekliyor, inceleniyor, işlemde ve arşiv; eklemeli sıralama; işlem günlüğü |
@@ -397,7 +398,7 @@ Proje 15 günlük bir takvimle planlanmıştır. Proje tek kişilik ekip tarafı
 
 **Bağımlılıklar ve kritik yol**
 
-Teori → MVP → puanlama → birleştirme → sevk → durumlar → ekranlar → test → teslim. BOM servisi ayrı bir projedir; hazır olmadığı sürece VY yedek yolla (yalnızca kelime puanı) geliştirilir ve test edilir.
+Teori → MVP → puanlama → birleştirme → sevk → durumlar → ekranlar → test → teslim. BOM servisi ayrı bir projedir ve işlevsel sürümü BOM takviminin 8. gününde hazır olur. O zamana kadar VY, ortak sözleşme dosyasına (`servis/sozlesme.json`) göre sabit cevap veren sahte bir BOM servisiyle ve yedek yolla (yalnızca kelime puanı) geliştirilir ve test edilir.
 
 **Kaynak planlaması (takvim odaklı)**
 
@@ -420,7 +421,7 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 
 **1.1.2.9. ÇEVRESEL FİZİBİLİTE**
 
-- **Enerji tüketimi:** Prototip tek bir dizüstü bilgisayarda çalışır. En fazla enerjiyi ses→metin modeli tüketir. Uygun veri yapıları ve LRU rota önbelleği gereksiz hesapları azaltır.
+- **Enerji tüketimi:** Prototip tek bir dizüstü bilgisayarda çalışır. En fazla enerjiyi ses→metin modelinin tüketmesi beklenir (varsayımsal; enerji ölçülmez). Uygun veri yapıları ve LRU rota önbelleği gereksiz hesapları azaltır.
 - **Yerel modeller:** Bulut servisi kullanılmaz. Gerçek kullanımda sürekli açık kalan ekran kartlı sunucu kurumun enerji tüketimini artırır.
 - **Elektronik atık:** Yeni donanım alınmaz, mevcut cihazlar kullanılır.
 - **Dolaylı etki:** Ekiplerin en kısa rotayla yönlendirilmesi ve asılsız çağrılara gereksiz araç çıkışının azalması, yakıt tüketimini ve emisyonu düşürebilir. Bu etki ölçülmemiş olup niteliksel bir değerlendirmedir.
@@ -589,9 +590,8 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
+| Personel azlığı ve uzun vardiyalar nedeniyle yoğun anlarda bekleyen bir çağrı gözden kaçabilir (Bahadır ve İnce, 2024) | Her çağrı kuyrukta görünür kalır; puanı hesaplanamayan çağrı bile TURUNCU olarak bekler; motor çökse de çağrılar işlem günlüğünden geri gelir |
 | Dağlık bölgelerde telsiz kapsama sorunu | Kapsam dışıdır (altyapı sorunu) |
-| Yapay zekâ tabanlı bir sistemin kendisi de arıza riski taşır | Kademeli yedek uygulanır: Whisper çalışmazsa vaka formu notu, BOM çalışmazsa kelime puanı; motor çökerse işlem günlüğünden kurtarma; puansız kalan çağrı orta öncelikte bekler |
-| Aynı çağrıya iki yöneticinin aynı anda müdahale etmesi | Çağrıyı üstlenme (30 sn kilit) ve sürüm numarası |
 
 **1.2.2. TEKNİK VE İNSAN İŞGÜCÜ**
 
@@ -600,7 +600,6 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
 | Araç takip sistemi her kurumda yoktur (itfaiye, jandarma) | Prototipte tüm birim türleri tek haritada gösterilir; gerçek araç takibi entegrasyonu kapsam dışıdır |
-| Yapay zekâ modellerinin kurum içinde çalıştırılması ekran kartlı sunucu gerektirir | Prototipte modeller 4 GB'lık bir dizüstü ekran kartında çalışır (bkz. 1.1.2.2); gerçek kullanımda kurum içi bir sunucu gerekir |
 
 **1.2.2.2. VERİ**
 
@@ -608,7 +607,6 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 | --- | --- |
 | Arayanın konumu her zaman alınamaz | Konum bilgi kartında tek bir yerde tutulur; konumun nasıl alındığı (ör. telefon konum servisi) kapsam dışıdır |
 | Personele ulaşan çağrıların yaklaşık %43'ü asılsızdır | AI-2, asılsız etiketli metinlerden ve arayan geçmişinden asılsızlık olasılığını hesaplar |
-| Etiketli gerçek çağrı verisi kamuya açık değildir | Elle üretilmiş, etiketli test verisi kullanılır |
 
 **1.2.2.3. İNSAN**
 
@@ -627,7 +625,6 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
 | Yönlendiricilere özel eğitim verilmemektedir | Bilgi kartı puanın nereden geldiğini açıkça gösterir (anlam, kelime, asılsızlık ayrı ayrı); klavye kısayolları ve tek tıkla atama; kısa bir kullanım eğitimi yeterlidir |
-| Yeni sisteme güvenmeme ya da ona aşırı güvenme riski | Eğitimde "öneri, karar değil" ilkesi vurgulanır |
 
 **1.2.3. MALİYET VE ZAMAN**
 
@@ -650,8 +647,6 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
 | Yoğun anlarda hangi çağrının önce ele alınacağı belirsizdir | Max-heap öncelik kuyruğu en riskli çağrıyı her zaman en üstte tutar |
-| Aynı rota defalarca hesaplanır | LRU rota önbelleği sık sorulan yolları saklar; önbellekte olan yol O(1) sürede gelir |
-| En iyi birimler için tüm liste sıralanır | Seçmeli sıralama yalnızca en iyi 3 birimi bulur (O(k·n)) |
 
 **1.2.3.4. GERİ DÖNÜŞ SÜRESİ**
 
@@ -659,6 +654,20 @@ Birleşen çağrılar tek bir bilgi kartında gösterilir; kartta arayan sayıs�
 | --- | --- |
 | Hatalı önceliklendirme sonradan fark edilse bile sisteme geri dönmez | Kapanan vakaların gerçek sonucu arşive yazılır ve AI-2'nin insan kontrolündeki yeniden eğitiminde kullanılır |
 | Yeni olay türleri için personel eğitimi gerekir | Riskli kelime listesine ifade eklenmesi, sistemin o olayı hemen tanımasını sağlar |
+
+**Önerilen sistemin kendi teknik zorlukları**
+
+Aşağıdakiler mevcut 112 sisteminin sorunları değildir (mevcut sistemde otomatik puanlama, rota hesabı ve birim önerisi yoktur); önerilen sistemin tasarımında ortaya çıkan teknik zorluklar ve bunların çözümüdür.
+
+| Zorluk | Çözüm |
+| --- | --- |
+| Yapay zekâ tabanlı bir sistemin kendisi de arıza riski taşır | Kademeli yedek uygulanır: Whisper çalışmazsa vaka formu notu, BOM çalışmazsa kelime puanı; motor çökerse işlem günlüğünden kurtarma; puansız kalan çağrı orta öncelikte bekler |
+| Aynı çağrıya iki yöneticinin aynı anda müdahale etmesi | Çağrıyı üstlenme (30 sn kilit) ve sürüm numarası |
+| Yapay zekâ modellerinin kurum içinde çalıştırılması ekran kartlı sunucu gerektirir | Prototipte modellerin 4 GB'lık bir dizüstü ekran kartında çalışması planlanmaktadır (varsayımsal; bkz. 1.1.2.2); gerçek kullanımda kurum içi bir sunucu gerekir |
+| Etiketli gerçek çağrı verisi kamuya açık değildir | Elle üretilmiş, etiketli test verisi kullanılır |
+| Yeni sisteme güvenmeme ya da ona aşırı güvenme riski | Eğitimde "öneri, karar değil" ilkesi vurgulanır |
+| Aynı rota defalarca hesaplanır | LRU rota önbelleği sık sorulan yolları saklar; önbellekte olan yol O(1) sürede gelir |
+| En iyi birimler için tüm liste sıralanır | Seçmeli sıralama yalnızca en iyi 3 birimi bulur (O(k·n)) |
 
 **1.3. PROJE KAPSAMI VE SINIRLARININ BELİRLENMESİ**
 
@@ -755,7 +764,7 @@ Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
 - Önerilen birim tek tıklamayla atanır; puan düzeltme, atama ve birleştirme birkaç saniye içinde geri alınabilir.
 - Klavye kısayolları vardır (sıradaki çağrı, birim seçimi, atama, bırakma).
 - Renk her zaman yazı ve simgeyle birlikte kullanılır; uyarılar yalnızca görseldir, ses çalınmaz.
-- Yeni bir kullanıcı sistemi yaklaşık 10 dakikalık bir tanıtımla kullanabilir.
+- Yeni bir kullanıcının sistemi yaklaşık 10 dakikalık bir tanıtımla kullanabileceği varsayılmaktadır (varsayımsal; kullanıcı testi yapılmamıştır).
 - Renk kodları (KIRMIZI ≥ 75, TURUNCU 45–74, SARI < 45) tüm ekranlarda aynıdır.
 
 **1.5.1.3. GÜVENİLİRLİK**
@@ -764,7 +773,7 @@ Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
 - Puansız kalan bir çağrı hiçbir zaman kaybolmaz, TURUNCU olarak kuyrukta bekler.
 - Eşzamanlı 100 çağrıda sistem çökmez ve kuyruk sırası bozulmaz.
 - Çağrı geçmişinde veri kaybı olmaz; her işlem günlüğe yazılır. Motor çökerse bekleyen ve işlemdeki tüm çağrılar günlükten geri gelir.
-- Beş yönetici aynı birimi aynı anda atamaya çalışırsa yalnızca biri kabul edilir.
+- Beş yönetici aynı birimi aynı anda atamaya çalışırsa yalnızca biri kabul edilir; diğer dördüne yeni birim önerisi sunulur.
 
 **1.5.2. PERFORMANS KRİTERLERİ**
 
@@ -775,7 +784,7 @@ Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
 | En acil çağrıyı seçme: heap, seçmeli ve eklemeli sıralamaya göre (10 bin çağrıda) | Heap en hızlısı olur; sonuçlar Big-O beklentisiyle tutarlıdır |
 | LRU rota önbelleği isabet oranı (birleştirme gruplu test setinde) | ≥ %50 |
 | Önbellekli sevkin önbelleksiz sevke göre ortalama süre kazancı | Ölçülür ve raporlanır |
-| Eşzamanlılık testi: 5 yönetici aynı birimi ister | 1 kabul, 4 ret |
+| Eşzamanlılık testi: 5 yönetici aynı birimi ister | 1 kabul, 4 ret; reddedilen 4 yöneticiye yeni birim önerisi sunulur |
 | 10 bin senaryoluk yük testi | Hatasız tamamlanır |
 
 **1.6. RİSK VE GÜVENLİK PLANLAMASI**
@@ -944,9 +953,9 @@ Hedeflerin ölçülebilir karşılıkları 1.5'te verilmiştir.
 | Asılsızlık işareti | Personel kararı | Var |
 | Tekrar çağrı birleştirme | Elle | Otomatik |
 | En yakın birim önerisi | Elle | Var (en uygun 3 birim) |
-| Birden fazla yöneticinin eşzamanlı çalışması | Var | Var (üstlenme ve kilit) |
+| Birden fazla yöneticinin eşzamanlı çalışması | Var (yöntemi kamuya açık değil) | Var (üstlenme ve kilit) |
 | Araç takibi | Kısmi | Simüle edilir |
-| Kurum sistemleriyle entegrasyon | Var | Kapsam dışı |
+| Kurum sistemleriyle entegrasyon | Kısmi (bkz. 1.1.6.1) | Kapsam dışı |
 | Mobil uygulamadan ihbar | Var (Hayat 112 Acil) | Kapsam dışı |
 
 **Performans metrikleri:** 1.5'te tanımlanan kriterler kullanılır (kaçırılan kritik çağrı, bilgi kartının ekrana gelme süresi, LRU isabet oranı, eşzamanlılık testi).
@@ -1145,15 +1154,34 @@ Bir sonraki aşama tasarımdır: ekran tasarımları, veri yapılarının ayrın
 
 **2.5.  YENİ PROJE PLANLAMA**
 
+Çözümleme sonunda VY'nin planı, iki projenin birlikte yürütülmesi ve alınan kararlar göz önüne alınarak ayrıntılandırılmıştır.
+
 **2.5.1.1.  PLANLAMA RAPORLARININ HAZIRLANMASI**
 
-Yöneticilerden onay alındıktan ve temel çözüm yönü belirlendikten sonra, projenin detaylı planlamasına geçilir. Ancak bu planlamanın hemen öncesinde, çözümleme aşamasında elde edilen derinlemesine bilgiler ışığında fizibilite çalışmaları bir kez daha gözden geçirilir ve detaylandırılır. Bu, seçilecek çözüm yolunun ve dolayısıyla proje planının sağlam temellere oturtulmasını sağlar.
+Çözümleme sırasında planı etkileyen kararlar:
+
+| Karar | Planlamaya etkisi |
+| --- | --- |
+| BOM ayrı bir proje ve dış servis | VY, BOM hazır olana kadar sözleşmeye göre cevap veren sahte bir servisle geliştirilir |
+| Ses→metin VY'de, yerel Whisper ile | Bulut servisi kullanılmaz; ekran kartı kurulumu 1. günün işidir |
+| "İnceleniyor" kilidi 30 saniye | Eşzamanlılık testleri bu süreye göre yazılır |
+| Uyarılar yalnızca görsel, ses çalınmaz | Ekran taslakları buna göre hazırlanmıştır |
+| Veritabanı yok; işlem günlüğü ve arşiv dosyası | Kalıcılık ve kurtarma 11. günün işidir |
+| BOM'un "asılsız" sınıfında anlam puanı 0 | Kelime puanı yüksekse çelişki uyarısı zorunlu çıkar |
 
 2.5.1.2.  **FİZİBİLİTE**
 
-Çözümleme aşamasında, kurumun mevcut işleyişi, sorun alanları, ihtiyaçları ve hedefleri detaylı bir şekilde analiz edilir. Bu analizler sonucunda ortaya çıkan bilgiler, fizibilite çalışmalarının daha keskin ve odaklı yapılmasını sağlar. Artık genel bir "proje yapılabilir mi?" sorusundan ziyade, "Belirlenen bu ihtiyaçları karşılayacak ve analiz edilen sorunları çözecek potansiyel çözümler ne kadar uygulanabilir ve mantıklıdır?" sorusuna yanıt aranır.
+Fizibilite (1.1.2) çözümleme bulgularıyla yeniden değerlendirilmiştir:
 
-Kurumsal ve kültürel fizibilite, teknolojik fizibilite, yasal fizibilite, finansal fizibilite, zamansal fizibilite, çevresel fizibilite, Pazar (market) fizibilitesi bu bölümde yapılır.
+| Fizibilite | Çözümleme sonrası durum |
+| --- | --- |
+| Teknolojik | Değişmedi. Whisper modeli indirildi ve çalıştı; ekran kartı desteği henüz kurulmadı |
+| Zamansal | Lojistik regresyon teorisi 8. güne taşındı; 15 gün ve yedek gün olmaması riski sürüyor |
+| Finansal | Değişmedi; maliyet 0 TL |
+| Yasal | Rol bazlı yetki süzmesi ve şifre doğrulaması eklendiği için gizlilik tarafı güçlendi |
+| Kurumsal ve kültürel | Ekranlar mevcut roller (çağrı karşılayıcı, yönlendirici, birim) korunarak tasarlandı |
+| Çevresel | Değişmedi |
+| Pazar | Değişmedi; ticari hedef yok |
 
 3. **TASARIM**
 
@@ -1163,53 +1191,118 @@ Kurumsal ve kültürel fizibilite, teknolojik fizibilite, yasal fizibilite, fina
 
    **3.1.1.1. PROJE EKİBİNİN ATANMASI**
 
-Bu bölümde proje yönetimi takımı, proje yöneticisi atanması gibi tüm görevlerin dağılımı yapılır.
+| Görev | Sorumlu |
+| --- | --- |
+| Proje yönetimi, takvim ve risk takibi | Proje sahibi |
+| Veri yapıları ve algoritmalar | Proje sahibi; danışman: Veri Yapıları ders hocası |
+| Motor, ekranlar ve güvenlik | Proje sahibi; kodu yapay zekâ destekli bir araçla birlikte yazar ve tamamını kendisi gözden geçirir |
+| Test ve ölçümler (Big-O, LRU, eşzamanlılık) | Proje sahibi |
+| BOM ile sözleşmenin korunması | Proje sahibi (iki projenin ortak sahibi) |
 
 **3.1.1.2.  ZAMAN PLANLAMASI**
 
-Bu bölümde proje faz planlaması yani proje yaşam döngüsü aşamaları uygulanır.
+| Faz | Günler | Çıktı |
+| --- | --- | --- |
+| Analiz | 1 | Bu belge, akış şemaları, veri haritası, ekran taslakları |
+| Teori | 2–5 | Big-O, temel yapılar, ağaçlar ve heap, graf ve sıralama |
+| MVP | 6 | Çağrı → kelime puanı → max-heap → yönlendirici ekranı |
+| Özellikler | 7–12 | Puanlama, asılsızlık, birleştirme, sevk, durumlar, ekranlar |
+| Test ve tamamlama | 13–14 | Birim testleri, Big-O ölçümleri, eşzamanlılık, demo senaryoları |
+| Teslim | 15 | Rapor, sunum, demo provası |
+
+Ayrıntılı günlük plan 1.1.2.8'dedir.
 
 **3.1.1.3.  UYGULAMANIN GERÇEKLEŞTİRİLMESİ**
 
-Yazılımın tasarımdan gerçeğe dönüştüğü bu aşama, detaylı planlama ve sürekli kalite kontrol gerektirir. Burada odak noktamız, yazılımın kodlanması, entegrasyonu ve son kullanıcıya hazır hale getirilmesi süreçleridir.
+**Modüller**
 
-Detaylı tasarım ve modül geliştirme, kodlama standartları ve en iyi uygulamalar, dağıtım ve kurulum bu aşamada gerçekleştirilir.
+| Modül | Görevi |
+| --- | --- |
+| Veri yapıları | Hash tablosu, trie, max-heap (yer tablosuyla), KD-ağacı, Union-Find ve geri alma yığını, LRU önbelleği, graf; seçmeli ve eklemeli sıralama. Hepsi sıfırdan yazılır |
+| Motor | Bütün istekleri tek sırada işler; çağrının durumunu değiştiren tek yer burasıdır |
+| Puanlama | Trie ile kelime puanı, BOM istemcisi (2 sn zaman sınırı), toplam puan (0,7 × anlam + 0,3 × kelime), çelişki uyarısı |
+| Asılsızlık | Arayan geçmişi (kayan pencere) ve AI-2 lojistik regresyon |
+| Birleştirme | KD-ağacında 300 m / 10 dk aralık sorgusu, Union-Find ile birleştirme |
+| Sevk | Dijkstra / A\*, LRU rota önbelleği, seçmeli sıralamayla en iyi 3 birim |
+| Kalıcılık | `olaylar.jsonl` işlem günlüğü ve `arsiv.jsonl` |
+| Güvenlik | pbkdf2 ile şifre, oturum anahtarı, rol bazlı yetki süzmesi |
+| Ses→metin | Yerel Whisper (faster-whisper) |
+| Ekranlar | Arayan, giriş, çağrı karşılayıcı, yönlendirici, birim, test ve ölçüm paneli (WebSocket, Leaflet) |
+
+**Kodlama kuralları**
+
+- Her veri yapısı ayrı bir dosyadadır ve yanında birim testi bulunur; her işlemin Big-O değeri fonksiyonun açıklamasına yazılır.
+- Çağrı kaydının kendisi yalnızca ana kayıt tablosunda durur; diğer yapılar çağrı numarasını tutar.
+- Hazır veri yapısı kütüphanesi kullanılmaz; Python'un sözlüğü yalnızca kendi hash tablomuzun karşılaştırma ölçümünde kullanılır.
+- Kullanıcı dosyası (şifre özetleri) ve `.env` depoya eklenmez.
+
+**Kurulum:** `uv sync`, Erzurum harita verisinin indirilmesi, yerel sertifikanın kurulması ve motorun başlatılması README'de adım adım anlatılır.
 
 **3.1.1.4. TEST VE UYGUNLUK KONTROLLERİ**
 
-Yazılımın kalitesini, güvenilirliğini ve gereksinimlere uygunluğunu garanti altına almak için kapsamlı test ve uygunluk kontrolleri yapılır. Bu süreç, farklı seviyelerde ve amaçlarla gerçekleştirilen testleri içerir. Test süreçleri ve uygunluk kontrolleri bu aşamada yapılır.
+| Test | Neyi doğrular | Ölçüt |
+| --- | --- | --- |
+| Birim testleri | Her veri yapısının ekleme, silme, arama ve sınır durumları | %100 geçer |
+| Big-O ölçümleri | Heap, seçmeli ve eklemeli sıralamanın farklı n değerlerindeki süreleri | Teorik beklentiyle tutarlı |
+| LRU testi | Birleştirme gruplu test setinde isabet oranı | ≥ %50 |
+| Eşzamanlılık testi | 5 sahte yönetici aynı birimi ister | 1 kabul, 4 ret ve yeni öneri |
+| Kurtarma testi | Motor durdurulup işlem günlüğünden yeniden kurulur | Bekleyen ve işlemdeki çağrıların tamamı geri gelir |
+| Yetki testi | Her rol için görmemesi gereken alanlar | Ekrana hiç ulaşmaz |
+| Güvenlik testi | Talimat içeren çağrılar, yanlış şifre kilidi, oturum süresi | Puan ve sıra değişmez; kilit çalışır |
+| BOM arıza testi | Servis kapatılır ya da geç cevap verir | Yalnızca kelime puanıyla devam edilir |
+| Yük testi | Eşzamanlı 100 çağrı ve 10 bin senaryo | Hatasız; kuyruk sırası bozulmaz |
 
 4. **GERÇEKLEŞTİRME AŞAMASI**
 
-Gerçekleştirme, sistem geliştirme yaşam döngüsünün (SDLC) kritik aşamalarından biridir ve yeni sistemin operasyonel hale getirilmesi sürecini kapsar. Bu aşama, geliştirilen sistemin test edilmesi, onaylanması ve üretime alınması süreçlerini içerir.
+VY için gerçekleştirme, sistemin tek bir dizüstü bilgisayarda bütün ekranlarıyla çalışır hâle getirilmesi ve demo senaryolarının hazırlanmasıdır. Gerçek bir 112 merkezine kurulum yapılmaz.
 
 **4.0. SİSTEM GERÇEKLEŞTİRME**
 
 **4.1.  SONUÇLANDIRMA**
 
-Sonuçlandırma süreci, sistem geliştirme projelerinin son aşamasında yapılan kritik faaliyetleri kapsar. Bu süreç, sistemin tam olarak hazır olduğunu garantileyen kapsamlı bir değerlendirme ve onay sürecidir
+Teslimden önce tamamlanması gerekenler:
+
+- Bütün birim testleri, Big-O ölçümleri, eşzamanlılık, kurtarma ve yetki testleri çalıştırılmış ve sonuçları rapora işlenmiştir.
+- Altı ekran telefon ve bilgisayardan açılabilmektedir (yerel ağ, https).
+- Demo senaryoları sorunsuz oynatılmaktadır.
+- README, kurulum adımları ve sistem analizi belgesi günceldir.
 
 **4.1.1. ESKİ SİSTEMDEN YENİ SİSTEME GEÇİŞ**
 
-Sistem geçişi, organizasyonlar için en kritik ve riskli süreçlerden biridir. Hayatımızın her alanında yapacak olduğumuz değişiklikler küçük dahi olsalar bizi korkuturlar prensibine paralel olarak, sistem geçişleri de dikkatli planlanması gereken süreçlerdir.
+Prototip gerçek bir sistemin yerine geçmez. Gerçek kullanıma geçiş düşünülürse önerilen yol **gölge mod**dur:
+
+1. Sistem mevcut yazılımın yanında çalışır; puanlar personele gösterilir ama kararlarda zorunlu tutulmaz.
+2. Bir süre boyunca sistemin puanları personelin kararlarıyla karşılaştırılır.
+3. Sonuçlar tatmin edici olursa sistem karar desteği olarak kullanılmaya başlanır.
+
+Prototipin kendi içinde de bir geçiş vardır: VY ilk günlerde sahte BOM servisiyle çalışır, gerçek servis hazır olunca yalnızca adres değişir.
 
 **4.1.2. UYGUNLUK TESTLERİ**
 
-Uygunluk testleri, sistemin belirlenen gereksinimleri karşılayıp karşılamadığını doğrulayan kritik süreçlerdir. Bu testler, sistem testleri ve kabul testleri olmak üzere iki ana kategoride gerçekleştirilir.
+- **Sistem testleri:** 3.1.1.4'teki testler.
+- **Kabul testleri:** Demo senaryoları uçtan uca çalıştırılır: tek çağrı, eşzamanlı 100 çağrı, asılsız çağrı, tekrar çağrının birleştirilmesi ve geri alınması, BOM arızası, beş yöneticinin aynı birimi istemesi, motorun çökmesi ve kurtarılması.
+- Elde edilen değerler 1.5'te tanımlanan hedeflerle tek tek kıyaslanır.
 
 **4.1.3. ONAY**
 
-Onay süreci, sistem gerçekleştirme aşamasının son adımıdır ve sistemin üretime geçmesi için gerekli tüm onayların alınmasını kapsar.
+Onay, ders kapsamındaki canlı demo ve sunumla alınır. Sunumda veri yapılarının Big-O ölçümleri, LRU önbelleğinin ve sıralama algoritmalarının nerede ve neden kullanıldığı gösterilir.
 
 5. **İZLEME VE DEĞERLENDİRME**
 
    **5.1. İZLEME**
 
-İzleme, bir sistemin, uygulamanın veya altyapının sürekli olarak performansını, durumunu ve davranışını gözlemleme sürecidir. Amacı, potansiyel sorunları proaktif olarak tespit etmek, anormallikleri belirlemek ve sistemin sağlığı hakkında gerçek zamanlı, eyleme geçirilebilir bilgi sağlamaktır. Bu, sistemin mevcut durumu hakkında sürekli bir farkındalık yaratır ve olası aksaklıkların önceden belirlenmesine olanak tanır.
+VY'de izlenen veriler:
+
+| Ne izlenir | Nereden |
+| --- | --- |
+| Her işlem (puan düzeltme, atama, birleştirme, geri alma), işlemi yapan kişi ve zaman | İşlem günlüğü (`olaylar.jsonl`) |
+| Bilgi kartının ekrana gelme süresi, LRU isabet oranı, kuyruk uzunluğu | Test ve ölçüm paneli |
+| BOM servisinin cevap süresi ve yedek yola geçilen çağrı sayısı | Motor kayıtları |
+| Kapanan vakaların gerçek sonucu | Arşiv (`arsiv.jsonl`) |
 
 **5.2. DEĞERLENDİRME**
 
-Değerlendirme, izleme verilerini analiz ederek, belirlenen hedeflere ne kadar ulaşıldığını, sistemlerin veya süreçlerin ne kadar etkin çalıştığını, beklenen faydaların sağlanıp sağlanmadığını ve iyileştirme alanlarını belirleme sürecidir. İzlemeden elde edilen ham verilerle daha derinlemesine bir analiz, yorumlama ve yargılama yapılır. Bu süreç, stratejik kararlar almak için temel oluşturur.
+İzleme verileri 1.5'teki hedeflerle karşılaştırılır: kaçırılan kritik çağrı 0, yanlış asılsız etiketi ≤ %5, doğru birleştirme ≥ %90, LRU isabeti ≥ %50, bilgi kartı ≤ 2 sn. Arşivdeki gerçek sonuçlar, AI-2'nin yeniden eğitilmesine gerek olup olmadığını değerlendirmek için kullanılır.
 
 6. **BAKIM AŞAMASI**
 
@@ -1217,233 +1310,233 @@ Değerlendirme, izleme verilerini analiz ederek, belirlenen hedeflere ne kadar u
 
    **6.1.1. SİSTEM BAŞARIM ÖLÇÜTLERİNİN SÜREKLİ İZLENMESİ**
 
-Yanıt süresi, işlemci ve bellek kullanımının dakika dakika takip edilmesi, anlık veri toplama sistemlerinin kurulması
+Motor her isteğin işlenme süresini ölçer; ortalama ve en kötü süreler test ve ölçüm panelinde gösterilir.
 
 **6.1.2. KULLANICI DENEYİMİ ÖLÇÜTLERİNİN TAKİBİ**
 
-Sayfa yükleme sürelerinin, hata oranlarının ve kullanıcı memnuniyet anketlerinin düzenli analizi
+Kullanıcı deneyimi ölçütleri: bilgi kartının ekrana gelme süresi, bir çağrının atanmasına kadar geçen tıklama sayısı ve geri alınan işlemlerin oranı.
 
 **6.1.3. SİSTEM KAYNAKLARININ KULLANIM ÇÖZÜMLEMESİ**
 
-Donanım kaynaklarının ne kadar verimli kullanıldığının hesaplanması, gereksiz kaynak tüketiminin tespit edilmesi
+Whisper'ın bellek kullanımı ve yol grafının (35 bin düğüm) bellekte kapladığı yer ölçülür.
 
 **6.1.4. BAŞARIM EĞİLİMLERİNİN ÇÖZÜMLENMESİ**
 
-Geçmiş verilerle karşılaştırma yaparak sistem performansındaki değişimlerin grafiksel olarak takip edilmesi
+Big-O ölçümleri farklı n değerleriyle tekrarlanıp grafikle gösterilir; kod değiştikçe eğrilerin bozulmadığı kontrol edilir.
 
 **6.1.5. DARBOĞAZ NOKTALARININ TESPİTİ**
 
-Sistemde yavaşlamaya neden olan kritik noktaların belirlenmesi ve öncelik sırasına göre listelenmesi
+Darboğaz adayları: ekran kartı olmadan ses→metin ve önbellekte olmayan rotalar için Dijkstra. İkincisi A\* ve LRU önbelleğiyle hafifletilir.
 
 **6.1.6. HİZMET SEVİYESİ ANLAŞMASI UYUMLULUĞU KONTROLÜ**
 
-Müşterilerle yapılan performans sözleşmelerinin karşılanıp karşılanmadığının kontrolü**	**
+Hizmet seviyesi anlaşması yoktur. Karşılığı 1.5.2'deki performans hedefleridir (ör. bilgi kartı ≤ 2 sn); her test turunda kontrol edilir.
 
 **6.2. HATA TESPİTİ VE DÜZELTME**
 
 **6.2.1. SİSTEM GÜNLÜKLERİNİN DÜZENLİ İNCELENMESİ**
 
-Hata kayıtlarının günlük olarak gözden geçirilmesi, anormal durumların belirlenmesi
+İşlem günlüğü ve motor kayıtları her test turundan sonra incelenir; reddedilen işlemler ve yedek yola geçilen çağrılar özellikle kontrol edilir.
 
 **6.2.2. HATA RAPORLARININ ÇÖZÜMLENMESİ**
 
-Kullanıcılardan gelen hata bildirimlerinin kategorilere ayrılması ve önem derecesine göre sıralanması
+Hatalar dört gruba ayrılır: veri kaybı, yanlış sıra ya da yanlış atama, yetki ihlali, görünüm. İlk üçü önceliklidir.
 
 **6.2.3. KRİTİK HATALARIN ACİL MÜDAHALE İLE ÇÖZÜLMESİ**
 
-Sistemi durduran veya güvenlik açığı oluşturan hataların 24 saat içinde giderilmesi
+Veri kaybı, kuyruk sırasının bozulması ya da bir rolün görmemesi gereken veriyi görmesi kritik hatadır; düzeltilmeden demo yapılmaz.
 
 **6.2.4. KÜÇÜK HATALARIN PLANLI BAKIM DÖNEMLERİNDE GİDERİLMESİ**
 
-Sistemin çalışmasını engelmeyen hataların haftalık bakım pencerelerinde çözülmesi
+Ekran düzeni gibi sonucu etkilemeyen hatalar ilgili günün sonunda topluca düzeltilir.
 
 **6.2.5. KÖK NEDEN ÇÖZÜMLEMESİNİN YAPILMASI**
 
-Hatanın gerçek nedeninin bulunması için detaylı araştırma yapılması, benzer hataların önlenmesi
+Hatanın kökü, işlem günlüğü baştan oynatılarak hatanın ortaya çıktığı ilk işlem bulunarak aranır.
 
 **6.2.6. HATA TEKRARINI ÖNLEYİCİ TEDBİRLERİN ALINMASI**
 
-Aynı hatanın tekrar oluşmaması için sistem yapılandırması ve kod değişiklikleri yapılması
+Her hata için onu yakalayan bir birim testi eklenir.
 
 **6.2.7. HATA TAKİP SİSTEMLERİNİN KULLANILMASI**
 
-Her hatanın kayıt altına alınması, çözüm sürecinin takip edilmesi ve raporlama yapılması
+Hatalar ve çözümleri proje notlarında (Notion) ve git kayıt mesajlarında tutulur.
 
 **6.3. VERİ YEDEKLEME VE GÜVENLİK**
 
 **6.3.1. OTOMATİK YEDEKLEME SİSTEMLERİNİN KONTROLÜ**
 
-Günlük, haftalık ve aylık yedekleme işlemlerinin başarıyla çalışıp çalışmadığının kontrolü
+Kod GitHub'da yedeklenir. Çalışma verisi `olaylar.jsonl` ve `arsiv.jsonl` dosyalarındadır; demo öncesi bu dosyaların bir kopyası alınır.
 
 **6.3.2. YEDEKLEME STRATEJİLERİNİN TEST EDİLMESİ**
 
-Yedeklenen verilerin gerçekten geri yüklenebilir olup olmadığının düzenli test edilmesi
+İşlem günlüğünün gerçekten kurtarma sağladığı, motor çalışırken durdurulup yeniden başlatılarak denenir.
 
 **6.3.3. VERİ GERİ YÜKLEME TESTLERİNİN YAPILMASI**
 
-Farklı senaryolar için veri kurtarma işlemlerinin denenmesi ve sürelerin ölçülmesi
+Kurtarma testi farklı anlarda tekrarlanır (atama sırasında, birleştirme sırasında) ve kurtarma süresi ölçülür.
 
 **6.3.4. GÜVENLİK AÇIKLARININ TARANMASI**
 
-Sistem zafiyetlerinin otomatik araçlarla tespit edilmesi, güvenlik boşluklarının kapatılması
+Bağımlılıklar kilit dosyasıyla sabitlenir ve teslim öncesi bilinen açıklar için gözden geçirilir.
 
 **6.3.5. SIZMA TESTLERİNİN GERÇEKLEŞTİRİLMESİ**
 
-Sistemin dışarıdan saldırılara karşı dayanıklılığının test edilmesi
+Sızma testi yerine şu denemeler yapılır: yanlış şifreyle art arda giriş, süresi dolmuş oturumla işlem, başka bir rolün verisini isteme, talimat içeren çağrı metni.
 
 **6.3.6. ERİŞİM KONTROLLERİNİN GÖZDEN GEÇİRİLMESİ**
 
-Kullanıcı yetkilerinin gözden geçirilmesi, gereksiz yetkilerin kaldırılması
+Her rolün görebildiği alanlar yetki tablosunda tanımlıdır; tablo her ekran değişikliğinde gözden geçirilir ve yetki testi yeniden çalıştırılır.
 
 **6.3.7. GÜVENLİK YAMALARININ UYGULANMASI**
 
-İşletim sistemi ve yazılım güncellemelerinin zamanında yapılması
+Kütüphane güncellemeleri kilit dosyası üzerinden yapılır; güncellemeden sonra bütün testler yeniden çalıştırılır.
 
 **6.3.8. ŞİFRELEME PROTOKOLLERİNİN GÜNCELLENMESİ**
 
-Veri koruma yöntemlerinin en güncel standartlara uygun hale getirilmesi
+Yerel ağda https kullanılır; şifreler pbkdf2 ve kullanıcıya özel tuzla saklanır. Gerçek kullanımda kurum kimlik sistemi ve iki aşamalı doğrulama gerekir.
 
 **6.4. KOD YENİDEN YAPILANDIRMA VE EN İYİLEME**
 
 **6.4.1. KODUN YENİDEN YAPILANDIRILMASI**
 
-Mevcut program kodunun daha anlaşılır ve sürdürülebilir hale getirilmesi
+Her özellik eklendikten sonra kod okunabilirlik açısından gözden geçirilir; veri yapıları motordan bağımsız kalacak şekilde düzenlenir.
 
 **6.4.2. GEREKSİZ KOD PARÇALARININ TEMİZLENMESİ**
 
-Kullanılmayan fonksiyonların, değişkenlerin ve kod bloklarının silinmesi
+Deneme sırasında yazılan ve artık kullanılmayan kod parçaları ilgili günün sonunda silinir.
 
 **6.4.3. ALGORİTMALARIN EN İYİLENMESİ**
 
-Program mantığının daha hızlı çalışacak şekilde yeniden yazılması
+Algoritma seçimleri ölçümle doğrulanır: en acil çağrı için heap, sıralı listeler için eklemeli sıralama, en iyi 3 birim için seçmeli sıralama. Ölçüm beklentiyle uyuşmazsa algoritma yeniden ele alınır.
 
 **6.4.4. KOD KALİTESİ ÖLÇÜTLERİNİN İYİLEŞTİRİLMESİ**
 
-Kod okunabilirliği, test edilebilirlik ve bakım kolaylığının artırılması
+Her veri yapısının birim testi ve her işlemin Big-O açıklaması kod kalitesinin ölçütüdür.
 
 **6.4.5. TASARIM KALIPLARININ UYGULANMASI**
 
-Yazılım geliştirme alanında kabul görmüş çözüm yöntemlerinin kodda kullanılması
+Motor tek sırada çalışan bir işleyici olarak tasarlanır; ekranlar yalnızca istek gönderir ve olay alır. Bu ayrım eşzamanlılık sorunlarını tek yerde çözer.
 
 **6.4.6. KOD KUSURLARININ GİDERİLMESİ**
 
-Kötü programlama alışkanlıklarının tespit edilip düzeltilmesi
+Aynı çağrı kaydının birden fazla yapıda kopyalanması, testsiz veri yapısı ve yetki kontrolünün ekranda yapılması kusur sayılır.
 
 **6.4.7. TEKNİK BORCUN AZALTILMASI**
 
-Gelecekte sorun çıkarabilecek geçici çözümlerin kalıcı hale getirilmesi
+Geçici çözümler (ör. sahte BOM servisi) proje notlarında işaretlenir ve gerçek çözüm geldiğinde kaldırılır.
 
 **6.5. VERİ TABANI BAKIMI**
 
 **6.5.1. DİZİNLERİN YENİDEN OLUŞTURULMASI VE EN İYİLENMESİ**
 
-Veri tabanı arama hızını artıran yapıların güncellenmesi ve optimize edilmesi
+VY veritabanı kullanmaz (bkz. 1.1.2.2). Dizinlerin karşılığı bellekteki yapılardır: KD-ağacı ve hash tabloları motor açılırken işlem günlüğünden yeniden kurulur.
 
 **6.5.2. VERİ TABANI PARÇALANMASININ GİDERİLMESİ**
 
-Dağınık haldeki veri bloklarının düzenlenmesi, disk kullanımının optimize edilmesi
+Veritabanı olmadığı için parçalanma sorunu yoktur; işlem günlüğü yalnızca sonuna ekleme yapılan bir dosyadır.
 
 **6.5.3. ESKİ KAYITLARIN ARŞİVLENMESİ**
 
-Aktif olarak kullanılmayan verilerin ayrı bir depolama alanına taşınması
+Kapanan vakalar `arsiv.jsonl` dosyasına taşınır ve bekleyen işlerin yapılarından çıkarılır.
 
 **6.5.4. VERİ BÜTÜNLÜĞÜ KONTROLLERİNİN YAPILMASI**
 
-Verilerin tutarlılığının kontrol edilmesi, bozuk kayıtların tespit edilmesi
+Veri bütünlüğü iki yolla korunur: her kaydın sürüm numarası eski ekranlardan gelen işlemleri reddeder, işlem günlüğünün baştan oynatılması da aynı durumu üretmelidir.
 
 **6.5.5. VERİ TABANI İSTATİSTİKLERİNİN GÜNCELLENMESİ**
 
-Sorgu planlayıcının doğru kararlar verebilmesi için güncel bilgilerin sağlanması
+Veritabanı istatistiği yoktur. Karşılığı olarak çağrı sayısı, renk dağılımı ve asılsız etiketli çağrı sayısı test ve ölçüm panelinde güncellenir.
 
 **6.5.6. SAKLI YORDAMLARIN EN İYİLENMESİ**
 
-Veri tabanında çalışan program parçalarının performansının artırılması
+Saklı yordam yoktur; iş kuralları motorun içindedir.
 
 **6.5.7. VERİ TABANI BOYUTUNUN KONTROL EDİLMESİ**
 
-Depolama alanı kullanımının takip edilmesi, gerektiğinde alan genişletme işlemlerinin yapılması
+İşlem günlüğü ve arşiv dosyasının boyutu izlenir; arşiv Yönetmelik Md. 25'teki saklama süreleri dikkate alınarak tutulur.
 
 **6.6. SİSTEM KAYNAKLARININ EN İYİLENMESİ**
 
 **6.6.1. BELLEK SIZINTILARININ TESPİTİ VE DÜZELTİLMESİ**
 
-Programların kullandığı belleği geri vermemesi sorunlarının çözülmesi
+Motor uzun süre çalıştırılarak bellek kullanımının artıp artmadığı izlenir; kapanan vakaların bütün yapılardan çıkarıldığı kontrol edilir.
 
 **6.6.2. DİSK ALANININ TEMİZLENMESİ**
 
-Gereksiz dosyaların silinmesi, boş alan oluşturmak için temizlik işlemlerinin yapılması
+Test sırasında üretilen eski günlük ve arşiv dosyaları demo öncesi temizlenir.
 
 **6.6.3. GEÇİCİ DOSYALARIN SİLİNMESİ**
 
-Sistem tarafından oluşturulan ve artık ihtiyaç duyulmayan dosyaların kaldırılması
+Ses→metin için oluşturulan geçici ses dosyaları metin üretildikten sonra silinir.
 
 **6.6.4. GÜNLÜK DOSYALARININ DÖNDÜRÜLMESİ**
 
-Sürekli büyüyen log dosyalarının belirli boyutlarda tutulması için otomatik arşivleme
+İşlem günlüğü belirli bir boyuta ulaşınca o anki durumun bir kopyası alınır ve günlük bu kopyadan itibaren yeniden başlar; böylece kurtarma süresi uzamaz.
 
 **6.6.5. AĞ TRAFİĞİNİN ÇÖZÜMLENMESİ**
 
-&#9;Veri akışının incelenmesi, gereksiz ağ kullanımının tespit edilmesi
+Ekranlara yalnızca değişen veri gönderilir ve her rol yalnızca kendi alanlarını alır; bu hem gizliliği hem ağ trafiğini korur.
 
 **6.6.6. ÖNBELLEK MEKANİZMALARININ EN İYİLENMESİ**
 
-Sık kullanılan verilerin bellekte tutulması sisteminin iyileştirilmesi
+LRU rota önbelleğinin boyutu isabet oranına göre ayarlanır; isabet oranı test ve ölçüm panelinde izlenir.
 
 **6.6.7. YÜK DENGELEME AYARLARININ GÖZDEN GEÇİRİLMESİ**
 
-&#9;Sistem yükünün sunucular arasında eşit dağılımının sağlanması
+Prototip tek bilgisayarda tek motorla çalışır; yük dengeleme uygulanmaz. Motor durumunu tek yerde tuttuğu için gerçek kullanımda birden fazla kopya, ortak bir durum deposu olmadan çalıştırılamaz.
 
 **6.7. LİSANS YÖNETİMİ**
 
 **6.7.1. YAZILIM LİSANSLARININ ENVANTERİNİN TUTULMASI**
 
-Kullanılan tüm yazılımların lisans bilgilerinin kayıt altında tutulması
+Kullanılan bileşenlerin lisansları 1.7.1.2'deki tabloda tutulur.
 
 **6.7.2. LİSANS YENİLEME TARİHLERİNİN TAKİBİ**
 
-Süre dolacak lisansların önceden tespit edilmesi ve yenileme işlemlerinin planlanması
+Süreli ya da ücretli lisans bulunmadığı için yenileme takibi gerekmez.
 
 **6.7.3. LİSANS UYUMLULUĞUNUN SAĞLANMASI**
 
-Yasal gerekliliklere uygun olarak yazılım kullanımının denetlenmesi
+OpenStreetMap verisi için haritada "© OpenStreetMap katkıcıları" atfı gösterilir; bu, ODbL lisansının şartıdır.
 
 **6.7.4. KULLANILMAYAN LİSANSLARIN TESPİT EDİLMESİ**
 
-Gereksiz yere ödenen lisans ücretlerinin belirlenmesi ve iptal edilmesi
+Parası ödenen bir lisans bulunmadığı için kaldırılacak lisans da yoktur.
 
 **6.7.5. LİSANS MALİYETLERİNİN EN İYİLENMESİ**
 
-Daha uygun fiyatlı alternatiflerin araştırılması ve maliyet azaltma çalışmaları
+Google Maps ve bulut ses→metin servisleri yerine açık ve yerel çözümler seçilerek kullanım ücreti doğması önlenmiştir.
 
 **6.7.6. AÇIK KAYNAK BİLEŞENLERİN LİSANS KONTROLÜ**
 
-Ücretsiz yazılımların kullanım şartlarına uygunluğun kontrol edilmesi
+Whisper, faster-whisper, FastAPI, Leaflet ve isteğe bağlı LLM'in lisansları README'de listelenir; LLM seçilirken lisansı kontrol edilir.
 
 **6.8. BELGELENDİRME GÜNCELLEME**
 
 **6.8.1. SİSTEM DEĞİŞİKLİKLERİNİN BELGELERE İŞLENMESİ**
 
-Yapılan her değişikliğin teknik dokümanlarda güncellenmesi
+Yeni bir veri yapısı ya da ekran eklendiğinde veri haritası, akış şeması ve bu belge birlikte güncellenir.
 
 **6.8.2. UYGULAMA PROGRAMLAMA ARAYÜZÜ BELGELERİNİN GÜNCELLENMESİ**
 
-Sistem entegrasyonu için gerekli teknik bilgilerin güncel tutulması
+Motorun WebSocket mesajları ve BOM sözleşmesi tek bir belgede tutulur; sözleşme değişikliği BOM ile birlikte yapılır.
 
 **6.8.3. KULLANICI KILAVUZLARININ GÖZDEN GEÇİRİLMESİ**
 
-Son kullanıcılar için hazırlanan yardım belgelerinin güncellenmesi
+Her ekran için kısa bir kullanım notu (kısayollar, renk kodları, geri alma) hazırlanır; bu not kullanıcı eğitiminin temelidir.
 
 **6.8.4. TEKNİK BELGELENDİRMENİN GÜNCEL TUTULMASI**
 
-Sistem mimarisi, kurulum ve yapılandırma belgelerinin revize edilmesi
+Kurulum, sertifika ve harita verisinin hazırlanması README'de güncel tutulur.
 
 **6.8.5. SORUN GİDERME REHBERLERİNİN GÜNCELLENMESİ**
 
-Yaygın sorunların çözüm yöntemlerinin dokümanlara eklenmesi
+Sık karşılaşılan sorunlar (telefonda mikrofon açılmıyor, ekran kartı görünmüyor, BOM cevap vermiyor) ve çözümleri README'de toplanır.
 
 **6.8.6. MİMARİ ŞEMALARININ REVİZE EDİLMESİ**
 
-&#9;Sistem bileşenlerinin görsel temsillerinin güncel hale getirilmesi
+VY akış şeması ve veri haritası (`sistem_analizi/diyagramlar/`) yapılar değiştikçe yeniden çizilir.
 
 7. **SÜREÇ YÖNETİMİ VE KOORDİNASYON**
 
@@ -1451,50 +1544,50 @@ Yaygın sorunların çözüm yöntemlerinin dokümanlara eklenmesi
 
    **7.1.1. PAYDAŞ İLETİŞİM MATRİSİ**
 
-Her paydaş grubuna hangi bilgilerin, ne sıklıkla verileceğinin planlanması
+| Paydaş | Verilen bilgi | Sıklık |
+| --- | --- | --- |
+| Veri Yapıları ders hocası | Kullanılan yapılar, Big-O ölçümleri, LRU ve sıralama sonuçları | Ders görüşmelerinde ve teslimde |
+| BOM projesi | Sözleşme ve değişiklikleri | Sözleşme değiştiğinde |
+| Proje sahibi | Günlük durum ve kararlar | Her çalışma gününün sonunda (Notion) |
 
 **7.1.2. DÜZENLİ DURUM TOPLANTILARI**
 
-Proje ilerlemesinin takip edilmesi için periyodik toplantıların düzenlenmesi
+Toplantı yerine her çalışma gününün sonunda plan kontrolü yapılır. Veri yapısı seçimleri için ders hocasının görüşü alınır.
 
 **7.1.3. YÜKSELTME PROSEDÜRLERİ**
 
-Sorunların hangi seviyede kime iletileceğinin önceden belirlenmesi
+Bir sorun bir gün içinde çözülemezse 1.6.2.2'deki yedek plan uygulanır; yine çözülemezse ders hocasına danışılır.
 
 **7.1.4. İLETİŞİM ŞABLONLARI**
 
-Standart bilgilendirme formatlarının hazırlanması, tutarlı iletişimin sağlanması
+Ekran taslakları, veri haritası ve durum kartı her yeni özellikte aynı biçimde kullanılır. Git kayıt mesajları türüne göre başlar (`feat`, `fix`, `test`, `docs`).
 
 **7.1.5. ZAMAN ÇİZELGESİ KOORDİNASYONU**
 
-Farklı ekiplerin çalışmalarının birbiriyle uyumlu hale getirilmesi
+VY ile BOM aynı kişi tarafından geliştirildiği için iki takvim birlikte planlanır; VY'nin BOM'a bağlandığı 7. gün sahte servisle, gerçek bağlantı BOM'un 8. gününden sonra test edilir.
 
 **7.1.6. EKİPLER ARASI İŞ BİRLİĞİ**
 
-Farklı departmanların ortak çalışması için gerekli süreçlerin kurulması
+Ayrı departman ve ekip yoktur. İki proje arasındaki tek bağ sözleşmedir; VY, BOM'un iç yapısını bilmeden çalışır.
 
 **7.2. KALİTE GÜVENCESİ**
 
 **7.2.1. KOD İNCELEME SÜREÇLERİ**
 
-Yazılan kodların deneyimli programcılar tarafından kontrol edilmesi
+Kod yapay zekâ destekli araçla yazılır; proje sahibi her veri yapısını satır satır inceler, Big-O değerini kendisi doğrular ve ancak bundan sonra kaydeder.
 
 **7.2.2. KALİTE KAPILARININ TANIMI**
 
-Her aşamada geçilmesi gereken minimum kalite kriterlerinin belirlenmesi
+Her günün kapısı o günün testleridir: örneğin max-heap'in birim testleri geçmeden kuyruk ekrana bağlanmaz, eşzamanlılık testi geçmeden birden fazla yöneticiyle demo yapılmaz.
 
 **7.2.3. TEST STANDARTLARI**
 
-Test süreçlerinin nasıl yapılacağının standartlaştırılması
+Her veri yapısının testi aynı düzendedir: boş yapı, tek eleman, sınır durumları, rastgele büyük veri (112 tohumuyla). Big-O ölçümleri aynı makinede ve aynı n değerleriyle yapılır.
 
 **7.2.4. KALİTE ÖLÇÜTLERİNİN TAKİBİ**
 
-Proje boyunca kalite seviyesinin sürekli izlenmesi
+Kaçırılan kritik çağrı, birleştirme doğruluğu, LRU isabeti ve bilgi kartı süresi her özellikten sonra yeniden ölçülüp proje notlarına yazılır.
 
 **7.2.5. HATA YÖNETİMİ**
 
-Tespit edilen hataların nasıl kategorilendirileceği ve çözüleceğinin planlanması
-
-
-
-
+Hatalar etkisine göre sıralanır: veri kaybı, yetki ihlali, yanlış sıra ya da atama, görünüm. Her hata için kök neden ve onu yakalayan test kaydedilir (bkz. 6.2).

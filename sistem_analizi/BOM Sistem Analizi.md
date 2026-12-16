@@ -39,7 +39,7 @@ Bu sistemin amacı, acil çağrı metnini anlamlandıran hesabı kendi tasarlad�
 **Kaynaklardan çıkarılan tasarım bulguları**
 
 - Genel amaçlı işlemcilerin hızlanması yavaşlamıştır; belirli bir işe özel donanım eklemek güncel ve geçerli bir yoldur (kaynak 2 ve 3). Özel komut fikrimiz bu eğilime dayanır.
-- Yapay zekâ çıkarımı 8-bit tamsayılarla, toplamlar daha geniş bir yazmaçta tutularak doğruluk kaybı az olacak şekilde yapılabilir (kaynak 3 ve 4). Kendi ölçümümüz de bunu destekler: 8-bit'e geçiş yalnızca 0,5 puan kaybettirmiştir.
+- Yapay zekâ çıkarımı 8-bit tamsayılarla, toplamlar daha geniş bir yazmaçta tutularak doğruluk kaybı az olacak şekilde yapılabilir (kaynak 3 ve 4). Kendi ölçümümüz de bunu destekler (hazırlık betiğiyle 14 Aralık'ta ölçülmüştür): aynı 128 boyutlu vektörde ondalıklı sayılardan 8-bit'e geçiş doğruluğu yalnızca 0,5 puan düşürmüştür (%76,7 → %76,2).
 - Perceptron tabanlı dallanma tahmini donanımda uygulanabilir ve 2-bit sayaçla karşılaştırılarak değerlendirilir (kaynak 6).
 - Güncel çalışmalar, komut setinin RISC ya da CISC olmasının tek başına belirleyici olmadığını, mikro mimarinin de etkili olduğunu göstermektedir (kaynak 7). Bu nedenle üç mimari aynı simülatörde, aynı bellek ve pipeline koşullarında karşılaştırılacaktır.
 - 112 çağrılarında şive ve panik nedeniyle kelimeye dayalı yöntemler yetersiz kalır (kaynak 12); çok dilli bir anlam modeli gerekir (kaynak 5).
@@ -66,14 +66,14 @@ Paydaşlarla doğrudan görüşme yapılmamıştır. Paydaş analizi, 1.1.1.1'de
 | --- | --- | --- | --- |
 | Doğrudan kullanıcı | VY sistemi (çağrı yönetimi ve sevk) | Her çağrı için hızlı, doğru ve sabit biçimli sonuç | {metin, olay türü, anlam puanı, çevrim sayısı}; cevap süresi ≤ 0,5 sn |
 | Dolaylı kullanıcı | Çağrı alıcı ve yönlendirici | Çağrının ne olduğunu hızlı ve doğru görmek (Md. 12, 14) | VY'nin bilgi kartında olay türü ve anlam puanı |
-| Teknik | Kurumun bilgi işlem birimi | Az kaynakla çalışan, kurum içinde barındırılabilen bir sistem | 128 boyut, 8-bit sayılar, küçük ekran kartında çalışan model, yerel modeller |
+| Teknik | Kurumun bilgi işlem birimi | Az kaynakla çalışan, kurum içinde barındırılabilen bir sistem | 128 boyut, 8-bit sayılar, küçük ekran kartında çalışması planlanan yerel modeller |
 | Teknik | İşlemci ve donanım tasarımcıları | Bir mimari değişikliğin etkisini ölçülebilir biçimde görmek | RISC / CISC / hibrit karşılaştırması, çevrim ve CPI ölçümleri |
 | Dış | Arayan vatandaş | Derdinin, nasıl anlatırsa anlatsın, doğru anlaşılması | Şive ve paniğe dayanıklı anlam modeli |
 | Düzenleyici | İçişleri Bakanlığı, KVKK | Kişisel ve sağlık verisinin kurum dışına çıkmaması (Md. 22; KVKK Md. 6, 9) | Tüm modeller yerel; servis metni saklamaz |
 
 **1.1.1.4. mevcut sistemin takip edilmesi(gözlem)**
 
-112 Acil Çağrı Merkezlerinde mevcut sistemin takibi (gözlem) yapılmamıştır. Mevcut iş akışı 1.1.1.1'deki belgelerden çıkarılmıştır.
+Bu sistem için 112 merkezlerinde gözlem yapılmamıştır. Çağrının sistemdeki yolculuğu ve hesap yükü, 1.1.1.1'deki belgelerden ve mimari kaynaklarından çıkarılmıştır.
 
 **1.1.2.  fizibilite ve risk değerlendirme raporu**
 
@@ -83,7 +83,7 @@ Paydaşlarla doğrudan görüşme yapılmamıştır. Paydaş analizi, 1.1.1.1'de
 
 Mevcut 112 sisteminde çağrının ne olduğuna çağrı alıcı karar verir (Yönetmelik Md. 12). İncelenen kamuya açık belgelerde metinden olay türünü otomatik çıkaran bir sistem bulunmamıştır. Kararı zorlaştıran etkenler:
 
-- [2026 Yıllık Programı](https://www.ensonhaber.com/112-acil-cagri-merkezleri-bir-yilda-97-milyon-kez-arandi-h1483497)'na göre çağrıların yalnızca %37,58'i asıllıdır; %28,83'ü asılsız çıkmış, %33,59'u anons sırasında kapanmıştır.
+- [2026 Yıllık Programı](https://www.ensonhaber.com/112-acil-cagri-merkezleri-bir-yilda-97-milyon-kez-arandi-h1483497) verilerine göre merkezlere gelen çağrıların ancak %37,58'i gerçek bir olaydır; bu, hesap gücünün büyük kısmının sonuç üretmeyen çağrılara gittiğini gösterir (%28,83 asılsız, %33,59 anons sırasında kapanan).
 - Personel panik hâlindeki arayanlardan, şive ve dil sorunlarından söz etmektedir ([Bahadır ve İnce, 2024](https://dergipark.org.tr/en/download/article-file/3409853)). Kelime aramaya dayalı bir yöntem bu cümleleri kaçırır; anlamı yakalayan bir model gerekir.
 - Afet anlarında çağrı sayısı kısa sürede katlanır; her çağrının hızlı ve az kaynakla işlenmesi gerekir.
 
@@ -104,8 +104,8 @@ Sistem, çağrı metnini anlam sayılarına (vektör) çeviren bir yapay zekâ m
 **Varsayımlar**
 
 - Elle üretilen olay örnekleri ve test çağrıları gerçek çağrı çeşitliliğini yeterince temsil eder.
-- 128 boyuta indirilmiş ve 8-bit'e çevrilmiş vektörler, tam boyuta yakın doğruluk verir (ilk ölçüm: 1024 boyut %79,8, 128 boyut 8-bit %76,2).
-- Python ile yazılan bir simülatör, işlemcinin davranışını çevrim düzeyinde doğru taklit eder.
+- 128 boyuta indirilmiş ve 8-bit'e çevrilmiş vektörler, tam boyuta yakın doğruluk verir (hazırlık betiğiyle 14 Aralık'ta ölçülmüştür: 1024 boyut %79,8, 128 boyut 8-bit %76,2; fark 3,6 puan).
+- Python ile yazılan bir simülatör, işlemcinin davranışını çevrim düzeyinde doğru taklit eder (varsayımsal; RARS ile karşılaştırılarak doğrulanacaktır).
 
 **Fayda mantığı (ön analiz)**
 
@@ -119,7 +119,7 @@ Olay türünün hızlı ve doğru belirlenmesi aciliyet kararını kısaltır. �
 
 **Donanım ve ağ gereksinimleri (ön değerlendirme)**
 
-- Anlam modeli (bge-m3) ve yerel LLM (AI-3), 4 GB belleğe sahip bir dizüstü ekran kartında (RTX 3050) çalışır. Simülatör ve servis sıradan işlemcide çalışır.
+- Anlam modeli (bge-m3) ve yerel LLM (AI-3)'ün 4 GB belleğe sahip dizüstü ekran kartında (RTX 3050) çalışacağı varsayılmaktadır (varsayımsal; bge-m3 şu an yalnızca işlemcide denenmiştir). Simülatör ve servis sıradan işlemcide çalışır.
 - İnternet yalnızca modellerin bir kez indirilmesi için gereklidir. Çağrı verisi bilgisayardan dışarı çıkmaz.
 - Özel donanım gerekmez; işlemciye eklenen özel komut gerçek bir çipte değil, simülatörde çalışır.
 
@@ -128,7 +128,7 @@ Olay türünün hızlı ve doğru belirlenmesi aciliyet kararını kısaltır. �
 | Zaman | Katman | Ne yapar |
 | --- | --- | --- |
 | Hazırlık (bir kez) | Vektör hazırlığı | Örnek metinler bge-m3 ile vektöre çevrilir, PCA öğrenilir (1024 → 128) |
-| | Sınıflandırıcı eğitimi (AI-6) | 18 olay türü için 18 × 128 ağırlık öğrenilir, 8-bit'e çevrilir (~2,4 KB) |
+| | Sınıflandırıcı eğitimi (AI-6) | 18 olay türü için 18 × 128 ağırlık öğrenilir, 8-bit'e çevrilir (18 × 128 = 2.304 bayt, ~2,3 KB) |
 | | Program üretimi (AI-3) | Yerel LLM, sınıflandırıcının hesabını yapan assembly programını yazar; Python referansıyla aynı sonucu verdiği test edilir |
 | | Assembler | Assembly metni makine koduna çevrilir |
 | Her çağrı | Veri hazırlama | Metin → bge-m3 → PCA → 128 adet 8-bit sayı |
@@ -141,7 +141,7 @@ Olay türünün hızlı ve doğru belirlenmesi aciliyet kararını kısaltır. �
 | Bağlantı | Yöntem | Not |
 | --- | --- | --- |
 | VY → BOM servisi | Yerel HTTP | Giden: çağrı metni. Dönen: {metin, olay türü, anlam puanı, çevrim sayısı} |
-| Servis → bge-m3 | Python çağrısı | Ekran kartında |
+| Servis → bge-m3 | Python çağrısı | Ekran kartında (planlanan; şu an işlemcide çalışıyor) |
 | Servis → simülatör | Python çağrısı | Program ve veri belleğe yüklenir, sonuç yazmaçtan okunur |
 | Simülatör → görüntüleyici | Kayıt (iz) dosyası | Komutların aşama aşama akışı gösterilir |
 | Simülatör ↔ RARS | Elle karşılaştırma | Temel komutların sonuçları RARS ile doğrulanır |
@@ -171,7 +171,7 @@ Veritabanı kullanılmaz. Olay kütüphanesi ve test çağrıları JSON dosyalar
 
 | İhtiyaç | Seçim | Değerlendirilen alternatif | Gerekçe |
 | --- | --- | --- | --- |
-| Anlam modeli (AI-1) | bge-m3 (yerel, çok dilli) + PCA ile 128 boyut + 8-bit | multilingual-E5, API tabanlı embedding | Türkçede yeterli bulunmuştur; internetsiz çalışır; ölçümde 128 boyut 8-bit, 1024 boyuta göre yalnızca 3,6 puan kaybettirmiştir |
+| Anlam modeli (AI-1) | bge-m3 (yerel, çok dilli) + PCA ile 128 boyut + 8-bit | multilingual-E5, API tabanlı embedding | Türkçede yeterli bulunmuştur; internetsiz çalışır; ölçümde 1024 boyuttan 128 boyut 8-bit'e geçiş, boyut küçültme ve 8-bit'in toplam etkisiyle 3,6 puan kaybettirmiştir |
 | Karar veren model (AI-6) | Sıfırdan yazılmış sınıflandırıcı (18 olay türü) | En yakın örnek yöntemi (52 örnek) | Kendi verimizle eğitilir; 52 yerine 18 hesap yapar; bizim işlemcimizde çalışır |
 | Kod üretimi (AI-3) | Ollama + yerel kod modeli (ör. qwen2.5-coder) | Bulut LLM | İnternet ve kota gerektirmez; program bir kez üretilir |
 | Dallanma tahmini (AI-4) | Sıfırdan yazılmış perceptron | Yalnızca 2-bit sayaç | Yapay zekânın işlemcinin içinde kullanımını gösterir; 2-bit ile karşılaştırılır |
@@ -184,18 +184,18 @@ Veritabanı kullanılmaz. Olay kütüphanesi ve test çağrıları JSON dosyalar
 | Alan | Durum | İhtiyaç |
 | --- | --- | --- |
 | Python (temeller dahil), FastAPI, git, bge-m3 | Var | — |
-| Sayı sistemleri, bit işlemleri | Öğreniliyor | Kodlamadan önce tamamlanmalı |
+| Sayı sistemleri, bit işlemleri | Öğreniliyor | İlgili kod (sayılar ve referans sınıflandırıcı) yazılırken öğrenilir |
 | RISC-V assembly, pipeline, hazard, dallanma tahmini, cache | Öğreniliyor | Teori oturumları |
 | PCA, sınıflandırıcı, perceptron, LLM ile kod üretimi | Yeni | Yapay zekâ teorisi oturumu |
 
 **Tedarikçi durumu ve riskler**
 
-- Tüm modeller ve araçlar yereldir; dış bir servise ya da kotaya bağımlılık yoktur.
-- Ekran kartının belleği 4 GB'tır. LLM (7B) bu belleğe tam sığmaz, bir kısmı işlemcide çalışır; program yalnızca bir kez üretildiği için bu yavaşlık kabul edilebilir.
+- Sınıflandırma ve simülasyon tümüyle yerel makinede yapılır; bir çağrının işlenmesi internet bağlantısına ya da dış bir servisin kotasına bağlı değildir.
+- Ekran kartının belleği 4 GB'tır. LLM'in (7B) bu belleğe tam sığmayacağı ve bir kısmının işlemcide çalışacağı tahmin edilmektedir (varsayımsal; Ollama kurulunca ölçülecektir); program yalnızca bir kez üretildiği için bu yavaşlık kabul edilebilir.
 
 **Lisans ve maliyet**
 
-Kullanılan tüm bileşenler açık kaynaktır; lisans maliyeti 0 TL'dir. Lisans koşulları 1.7.1.2'de ayrıntılı incelenmiştir.
+Simülatör, assembler ve modellerin hepsi açık kaynak araçlarla geliştirilir; donanım için de ek bir lisans gerekmez (0 TL). Lisans ayrıntıları 1.7.1.2'dedir.
 
 **1.1.2.4. OPERASYONEL FİZİBİLİTE**
 
@@ -226,14 +226,14 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 
 **Destek ve bakım (genel çerçeve)**
 
-- Olay kütüphanesine yeni örnek eklendiğinde vektör hazırlığı ve eğitim betikleri yeniden çalıştırılır (birkaç dakika).
+- Olay kütüphanesine yeni örnek eklendiğinde vektör hazırlığı ve eğitim betikleri yeniden çalıştırılır (birkaç dakika, varsayımsal).
 - Sınıflandırıcının doğruluğu her yeniden eğitimde doğrulama bölümünde ölçülür.
 
 **Operasyonel riskler**
 
 | Risk | Önlem |
 | --- | --- |
-| Gerçek bir acil çağrının yanlış olay türüne atanması | Sonuç yalnızca öneridir; VY'de kelime puanı ikinci kanal olarak çalışır; son kararı personel verir |
+| Gerçek bir acil çağrının yanlış olay türüne (ör. "asılsız", anlam puanı 0) atanması | Sonuç yalnızca öneridir; kelime puanı yüksekse VY'de çelişki uyarısı zorunlu çıkar; VY'de kelime puanı ikinci kanal olarak çalışır; son kararı personel verir |
 | Servisin geç cevap vermesi | VY zaman sınırı koyar ve yedek yolla devam eder |
 | Simülatörün hatalı sonuç üretmesi | Python referansıyla birebir karşılaştırma testleri |
 
@@ -244,8 +244,8 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 | Kalem | Maliyet | Not |
 | --- | --- | --- |
 | Donanım | 0 TL | Mevcut dizüstü bilgisayar kullanılır |
-| Yazılım ve lisans | 0 TL | Açık kaynak bileşenler ve yerel modeller (bkz. 1.1.2.3) |
-| İnsan emeği | 1 kişi × 14 gün | Proje tek kişilik ekip tarafından yürütülür; projenin tek gerçek maliyet kalemidir |
+| Yazılım ve lisans | 0 TL | Python, RARS ve yerel modeller ücretsizdir (bkz. 1.1.2.3) |
+| İnsan emeği | 1 kişi × 15 gün | İşlemci simülatörü, assembler ve sınıflandırıcıyı tek kişi geliştirir; bütçedeki tek gerçek kalem bu emektir |
 
 **Yinelenen (işletme) maliyetler**
 
@@ -256,7 +256,7 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 
 *Niteliksel faydalar:* çağrının ne olduğunun daha hızlı ve tutarlı anlaşılması; aynı donanımla daha fazla çağrı işlenmesi (işlemci düzeyinde hızlanma).
 
-*Örnek hesap (varsayıma dayalı):* Türkiye'de bir yılda yaklaşık 97 milyon çağrı gelmekte, bunların %37,58'i (yaklaşık 36,5 milyon) asıllı çağrı olmaktadır ([2026 Yıllık Programı](https://www.ensonhaber.com/112-acil-cagri-merkezleri-bir-yilda-97-milyon-kez-arandi-h1483497)). Her asıllı çağrıda yalnızca 1 saniye kazanılırsa, bu yılda yaklaşık 10 bin personel-saatine karşılık gelir. Bu bir ölçüm değil, ölçeği gösteren bir hesaptır; gerçek kazanç test edilmeden bilinemez.
+*Örnek hesap (varsayıma dayalı):* Bir çağrının sınıflandırılması tahminen RISC mimaride ~22.600, hibrit mimaride ~3.900 çevrim sürer. 100 MHz'lik küçük bir işlemci varsayılırsa bu, çağrı başına yaklaşık 226 µs yerine 39 µs demektir; aynı çekirdek saniyede ~4.400 yerine ~25.000 çağrıyı sınıflandırabilir. Asıl kazanç normal günlerde değil, deprem gibi binlerce çağrının aynı anda geldiği anlardadır. Bu rakamlar ölçüm değil, tahmindir; gerçek değerler simülatörle ölçülecektir.
 
 **1.1.2.6. YASAL FİZİBİLİTE**
 
@@ -265,9 +265,9 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 | Mevzuat | Projeyle ilgisi |
 | --- | --- |
 | 112 Acil Çağrı Merkezleri Kuruluş, Görev ve Çalışma Yönetmeliği | Roller (Md. 12, 14) ve gizlilik (Md. 22). Sistem bu rolleri değiştirmez, yalnızca olay türü önerir |
-| 6698 sayılı KVKK, Md. 6 – Özel nitelikli kişisel veriler | Çağrı metninde sağlık verisi yer alır (ör. "kalp krizi", "kan kaybı"). Sağlık verisi özel nitelikli kişisel veridir ve yalnızca Kanun'un 6. maddesinde sayılan sınırlı hâllerde işlenebilir ([KVKK rehberi](https://www.kvkk.gov.tr/Icerik/8364/Ozel-Nitelikli-Kisisel-Verilerin-Islenme-Sartlari)) |
-| 7499 sayılı Kanun (RG 12.03.2024) | KVKK'nın 6. maddesindeki işleme şartlarını AB Genel Veri Koruma Tüzüğü ile paralel olacak şekilde yeniden düzenlemiştir ([kaynak](https://www.erdem-erdem.av.tr/bilgi-bankasi/kisisel-verilerin-korunmasi-kanununda-degisiklik)) |
-| 6698 sayılı KVKK, Md. 9 – Yurt dışına aktarım | Tüm modeller yerel çalıştığı için çağrı verisi yurt dışına aktarılmaz |
+| 6698 sayılı KVKK, Md. 6 – Özel nitelikli kişisel veriler | Sınıflandırıcıya giren metin ve ondan üretilen vektör sağlık bilgisi taşıyabilir ("kalp krizi" gibi). Bu tür veriler özel nitelikli sayılır ve Kanun'un 6. maddesindeki sınırlı durumlar dışında işlenemez; bu nedenle BOM metni ve vektörü saklamaz ([KVKK rehberi](https://www.kvkk.gov.tr/Icerik/8364/Ozel-Nitelikli-Kisisel-Verilerin-Islenme-Sartlari)) |
+| 7499 sayılı Kanun (RG 12.03.2024) | 2024 değişikliğiyle 6. maddedeki şartlar AB Genel Veri Koruma Tüzüğü'ne yaklaştırılmıştır; servisin veriyi yalnızca işleyip hemen bırakması bu yaklaşıma uygundur ([kaynak](https://www.erdem-erdem.av.tr/bilgi-bankasi/kisisel-verilerin-korunmasi-kanununda-degisiklik)) |
+| 6698 sayılı KVKK, Md. 9 – Yurt dışına aktarım | bge-m3 ve sınıflandırıcı aynı makinede çalıştığından vektörler ve sonuçlar makineden dışarı çıkmaz |
 | Lisanslar (açık kaynak kütüphaneler ve modeller) | 1.7.1.2'de ayrıntılı ele alınacaktır |
 
 **Yasal uyumluluk (ön değerlendirme)**
@@ -280,7 +280,7 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 | Risk | Önlem |
 | --- | --- |
 | Eğitim verisinde gerçek kişisel veri kullanılması | Yalnızca kurgusal veri kullanılır |
-| Yapay zekâ önerisi nedeniyle bir vakanın gecikmesi (sorumluluk) | Sistem karar vermez, öneri sunar; son karar ve sorumluluk personeldedir. Puan düzeltmeleri kayıt altına alınır |
+| Sınıflandırıcının yanlış olay türü üretmesi yüzünden bir vakanın geç fark edilmesi (sorumluluk) | BOM yalnızca olay türü ve puan döndürür, karar vermez; karar VY'deki personele aittir. Her sonuç, hangi mimaride ve kaç çevrimde hesaplandığıyla birlikte döner, böylece geriye dönük izlenebilir |
 | Kayıtların saklama süresine uyulmaması | Sistem çağrı kaydı saklamaz; saklama VY sisteminin sorumluluğundadır |
 
 **1.1.2.7. ETİK FİZİBİLİTE**
@@ -300,7 +300,7 @@ Kurumların kendi sistemleri ve iş akışları değişmez.
 
 | Risk | Etkilenebilecek grup | Önlem |
 | --- | --- | --- |
-| Anlam modelinin standart Türkçeyi daha iyi anlaması | Şiveli konuşanlar, Türkçesi zayıf yabancılar, konuşma güçlüğü olanlar | Test verisine şiveli, panik hâlinde ve bozuk cümleler eklenir; doğruluk bu gruplar için ayrıca raporlanır |
+| Anlam modelinin standart Türkçeyi daha iyi anlaması | Ağız farklılığı olan, Türkçeyi sınırlı kullanan ya da konuşma bozukluğu olan arayanlardan gelen metinler | Test verisine şiveli, panik hâlinde ve bozuk cümleler eklenir; doğruluk bu gruplar için ayrıca raporlanır |
 | Eğitim verisinin bazı olay türlerinde az olması | Az temsil edilen olay türleri | Her olay türü için doğruluk ayrı ölçülür; eksik türlere örnek eklenir |
 
 **Toplumsal etki ve kurumsal itibar**
@@ -309,7 +309,7 @@ Olumlu etkisi, çağrının daha hızlı anlaşılmasıdır. Yanlış bir olay t
 
 **1.1.2.8. ZAMAN FİZİBİLİTESİ**
 
-Proje 15 günlük bir takvimle planlanmıştır. Proje tek kişilik ekip tarafından yürütüldüğü için işler sıralı ilerler.
+Takvim 15 gündür ve teori, simülatör, ölçüm sırasıyla ilerler; her aşama bir öncekinin çıktısını kullandığı için iş paketleri paralel yürütülemez.
 
 **Proje adımları ve tahmini süreler**
 
@@ -321,28 +321,28 @@ Proje 15 günlük bir takvimle planlanmıştır. Proje tek kişilik ekip tarafı
 | 4 | Teori | RISC ve CISC, performans denklemi (CPI), Amdahl yasası |
 | 5 | Teori | Tek çevrimli veri yolu, 5 aşamalı pipeline, hazard, forwarding, dallanma tahmini, cache; özel komut kararı |
 | 6 | Teori | Yapay zekâ: embedding, PCA, sınıflandırıcı, perceptron, LLM ile kod üretimi |
-| 7 | Veri hattı | Vektör hazırlığı (bge-m3, PCA, 8-bit), sınıflandırıcının eğitimi (AI-6), Python referansı |
-| 8 | Assembler | Komut setinin tanımı ve assembler |
-| 9 | İşlemci | Tek çevrimli simülatör, RARS ile doğrulama |
-| 10 | İşlemci | 5 aşamalı pipeline, hazard, stall, forwarding, iz çıktısı |
-| 11 | Mimari | Özel komut (hibrit mimari), CISC kipi |
-| 12 | Tahmin | 2-bit ve perceptron dallanma tahmini (AI-4); cache modeli (isteğe bağlı) |
-| 13 | Yapay zekâ ve servis | AI-3 ile assembly üretimi; VY ile sözleşmeye uygun servis |
+| 7 | Veri hattı | Vektör hazırlığı (bge-m3, PCA, 8-bit), Python referansı, sınıflandırıcının eğitimi (AI-6) |
+| 8 | Servis | VY ile sözleşmeye uygun servis; işlevsel BOM bu günün sonunda tamamlanır |
+| 9 | Assembler | Komut setinin tanımı ve assembler |
+| 10 | İşlemci | Tek çevrimli simülatör, RARS ile doğrulama |
+| 11 | İşlemci | 5 aşamalı pipeline, hazard, stall, forwarding, iz çıktısı |
+| 12 | Mimari | Sınıflandırıcının assembly programı (servis simülatöre geçer), özel komut (hibrit mimari), CISC kipi |
+| 13 | Tahmin ve yapay zekâ | 2-bit ve perceptron dallanma tahmini (AI-4), AI-3 ile assembly üretimi; cache modeli (isteğe bağlı) |
 | 14 | Ölçüm | Testler ve benchmark'lar (normal gün, afet), simülasyon görüntüleyici |
 | 15 | Teslim | Rapor, sunum ve canlı demo provası |
 
 **Bağımlılıklar ve kritik yol**
 
-Teori → veri hattı → assembler → tek çevrimli işlemci → pipeline → özel komut ve CISC → tahminci → AI-3 → ölçümler → rapor. Özel komutun tanımı 5. günün sonunda kesinleşir; 11. gün bu karara bağlıdır.
+Teori → veri hattı → servis (işlevsel BOM) → assembler → tek çevrimli işlemci → pipeline → sınıflandırıcı programı, özel komut ve CISC → tahminci ve AI-3 → ölçümler → rapor. Özel komutun tanımı 5. günün sonunda kesinleşir; 12. gün bu karara bağlıdır.
 
 **Kaynak planlaması (takvim odaklı)**
 
-Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodlama sırasında yapay zekâ destekli araçlardan yararlanılır.
+Her güne tek bir iş paketi düşer; günler, işlemcinin katmanlarına göre (sayılar, komut seti, veri yolu, pipeline) sıralanmıştır. Assembly ve simülatör kodunun yazımında yapay zekâ destekli araçlar kullanılır.
 
 **Zaman kısıtları ve dış etkenler**
 
-- İki projenin kesin teslim tarihi henüz belli değildir.
-- Teslim canlı demo ve canlı sunumla yapılacaktır.
+- Teslim tarihi henüz açıklanmadığından simülatörün çekirdek parçaları, isteğe bağlı parçalardan (cache) önce planlanmıştır.
+- Teslimde simülatör canlı çalıştırılacak; bir çağrının işlemcideki yolculuğu ve mimari karşılaştırma sunumda gösterilecektir.
 - Takvimde yedek gün bulunmamaktadır.
 
 **Takvim riskleri ve önlemler**
@@ -352,32 +352,32 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 | Pipeline ve hazard işleri bir günde bitmez | Önce temel pipeline ve 2-bit tahminci tamamlanır; forwarding ve perceptron sonra eklenir |
 | AI-3 özel komutu doğru kullanan kod üretemez | Elle yazılmış assembly yedek olarak hazır tutulur; AI'lı ve AI'sız karşılaştırma yine yapılabilir |
 | CISC kipi yetişmez | Teorik karşılaştırma yapılır (tablo ve performans denklemi) |
-| Teori günleri uzar | Kalan teori konuları, ilgili kod yazılırken öğrenilir |
+| Teori günleri uzar | Mikro mimari ayrıntılar (cache, perceptron) ilgili simülatör parçası yazılırken öğrenilir |
 
 **1.1.2.9. ÇEVRESEL FİZİBİLİTE**
 
-- **Enerji tüketimi:** Prototip tek bir dizüstü bilgisayarda çalışır. En fazla enerjiyi anlam modeli tüketir. Vektör boyutunun küçültülmesi, 8-bit sayılar ve işlemciye eklenen özel komut hesap yükünü azaltır; bu kazanç çevrim sayısı üzerinden gösterilir. Daha az çevrim, gerçek bir çipte daha az enerji demektir.
-- **Yerel modeller:** Bulut servisi kullanılmaz. Gerçek kullanımda sürekli açık kalan ekran kartlı sunucu kurumun enerji tüketimini artırır.
-- **Elektronik atık:** Yeni donanım alınmaz, mevcut cihazlar kullanılır.
+- **Enerji tüketimi:** Prototip tek bir dizüstü bilgisayarda çalışır. En fazla enerjiyi anlam modelinin tüketmesi beklenir (varsayımsal; enerji bu projede ölçülmez). Vektör boyutunun küçültülmesi, 8-bit sayılar ve işlemciye eklenen özel komut hesap yükünü azaltır; bu kazanç çevrim sayısı üzerinden gösterilir.
+- **Hesap yükü:** Sınıflandırma ekran kartı değil, küçük bir işlemci üzerinde tasarlanır; daha az çevrimin gerçek bir çipte daha az enerji anlamına geleceği varsayılır (varsayımsal; enerji ölçülmez).
+- **Elektronik atık:** Fiziksel bir işlemci üretilmez; mimari yalnızca simülatörde denenir, bu nedenle atık oluşmaz.
 - **Dolaylı etki:** Çağrının doğru anlaşılması gereksiz araç çıkışlarını azaltabilir. Bu etki ölçülmemiş olup niteliksel bir değerlendirmedir.
 
 **1.1.2.10. PAZAR (MARKET) FİZİBİLİTESİ**
 
-- **Pazar talebi ve hedef kitle:** 112 bir kamu hizmetidir ve ticari bir pazarı yoktur. Hedef kullanıcı, 81 ildeki 112 merkezleri ve bunları yöneten İçişleri Bakanlığı'dır.
+- **Pazar talebi ve hedef kitle:** Ticari bir ürün hedeflenmez; ancak sonuçlar, acil çağrı gibi yoğun anlarda hızlı sınıflandırma isteyen gömülü sistem ve donanım tasarımcıları için örnek oluşturabilir.
 - **Rakip ve alternatif çözümler:** Bakanlığın kendi geliştirdiği Yeni Nesil 112 yazılımı, dünyadaki yapay zekâ destekli çağrı analiz sistemleri, akademik çalışmalar (ör. Tan, 2025) ve yapay zekâ için özelleşmiş hızlandırıcı işlemciler.
-- **Gelir modeli:** Yoktur; proje akademik bir prototiptir.
-- **Pazara giriş engelleri:** Kamu alım süreçleri, güvenlik sertifikasyonu, KVKK uyumu ve bakanlığın kendi yazılımını tercih etmesi.
-- **Sınırlılık:** Bu değerlendirme yalnızca bağlam vermek için yapılmıştır; proje ticarileşmeyi hedeflememektedir.
+- **Gelir modeli:** Yoktur; çalışma bir bilgisayar mimarisi dersinin uygulamasıdır.
+- **Pazara giriş engelleri:** Özel komutlu bir işlemcinin gerçek çipe dönüşmesi üretim maliyeti, doğrulama süreci ve yazılım desteği (derleyici) gerektirir.
+- **Sınırlılık:** Pazar değerlendirmesi yalnızca mimari kararın gerçek dünyadaki karşılığını göstermek için yapılmıştır; ürünleştirme hedeflenmez.
 
 **1.1.3. MEVCUT SİSTEMİN ADIMLARI**
 
 **1.1.3.1. HAZIRLIK**
 
-- **Ekip ve roller:** Proje tek kişilik ekip tarafından yürütülür; analiz, tasarım, kodlama, test ve raporlama aynı kişi tarafından yapılır. Danışmanlık için ders hocalarından ve yapay zekâ destekli araçlardan yararlanılır.
-- **Plan ve takvim:** 15 günlük plan uygulanır (bkz. 1.1.2.8).
+- **Ekip ve roller:** Mimari tasarım, simülatör, assembly programı, sınıflandırıcı eğitimi ve ölçümlerin tamamı tek kişi tarafından yapılır. Mimari konulardaki danışmanlık ders hocalarından, kod yazımındaki destek yapay zekâ araçlarından alınır.
+- **Plan ve takvim:** İşlemci katmanlarına göre sıralanmış 15 günlük plan izlenir (bkz. 1.1.2.8).
 - **Kaynak ve araçlar:** Python (uv), git ve GitHub, RARS 1.6, Java, bge-m3, Ollama ve yerel kod modeli.
 - **Erişim ve güvenlik:** Ayarlar .env dosyasında tutulur; depoya yalnızca .env.example eklenir. Gerçek kişisel veri kullanılmaz.
-- **Metodoloji:** Veri, belge incelemesi yoluyla toplanır (bkz. 1.1.1). Başarı kriterleri 1.5'te tanımlanır.
+- **Metodoloji:** Mimari bilgiler kaynak incelemesiyle toplanır (bkz. 1.1.1); her mimari karar simülatörde çevrim sayısıyla ölçülür. Başarı kriterleri 1.5'tedir.
 
 **1.1.3.2. YERLEŞTİRME**
 
@@ -389,7 +389,7 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 
 - **Performans analizi:** Çevrim sayısı, komut sayısı, CPI, stall, dallanma tahmin isabeti, cache isabeti (isteğe bağlı), olay türü doğruluğu ve kaçırılan kritik çağrı sayısı ölçülür.
 - **Sonuç değerlendirmesi:** RISC, CISC ve hibrit mimari karşılaştırılır; yapay zekânın yazdığı kod elle yazılanla, perceptron 2-bit tahminle, sınıflandırıcı en yakın örnek yöntemiyle karşılaştırılır.
-- **Raporlama ve dokümantasyon:** Rapor, canlı sunum ve GitHub deposu (README ve kurulum talimatlarıyla) hazırlanır.
+- **Raporlama ve dokümantasyon:** Ölçüm tabloları ve grafikleri içeren bir rapor, simülatörün canlı gösterildiği bir sunum ve kurulum talimatlı bir GitHub deposu hazırlanır.
 
 **1.1.4. GİRDİ VE ÇIKTILARIN BELİRLENMESİ**
 
@@ -397,10 +397,10 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 
 | Rol | Bu projede |
 | --- | --- |
-| Sistem yöneticisi, yazılım geliştirici, veri analisti | Proje sahibi (tek kişilik ekip) |
-| Güvenlik uzmanı | Ayrı bir rol yoktur; temel önlem: gerçek veri kullanılmaması, servisin yalnızca yerel ağda açılması |
+| Simülatör geliştirici, assembly programcısı, model eğitmeni | Proje sahibi (tek kişilik ekip) |
+| Güvenlik uzmanı | Ayrı bir rol yoktur; temel önlem: gerçek veri kullanılmaması, servise yalnızca aynı bilgisayardan erişilebilmesi (127.0.0.1) |
 | Sistem operatörü (son kullanıcı) | Doğrudan kullanıcısı VY sistemidir; simülasyon görüntüleyicisini geliştirici ve sunumu yapan kişi kullanır |
-| Kullanıcı desteği, proje yöneticisi | Proje sahibi; danışman olarak ders hocaları |
+| Kullanıcı desteği, proje yöneticisi | Proje sahibi; mimari konularda ders hocaları danışman |
 
 **1.1.4.2. MALZEME**
 
@@ -412,7 +412,7 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 
 **1.1.4.3. FİNANSAL**
 
-- **Operasyonel giderler:** Yoktur. Personel maaşı ödenmez, lisanslar ücretsizdir, modeller yereldir.
+- **Operasyonel giderler:** Yoktur; simülatör ve servis mevcut dizüstü bilgisayarda çalışır, ücretli bir hizmet kullanılmaz.
 - **Yatırım harcamaları:** Yoktur. Gerçek kullanımda oluşacak maliyetler (ekran kartlı sunucu) 1.1.2.5'te niteliksel olarak ele alınmıştır.
 
 **1.1.4.4. SİSTEMİN ÇIKTILARI**
@@ -427,9 +427,9 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 
 **1.1.5.1. PARA**
 
-- **Doğrudan maliyetler:** Donanım 0 TL (mevcut dizüstü bilgisayar), yazılım 0 TL (açık kaynak), hizmet 0 TL (yerel modeller), operasyon 0 TL.
-- **Dolaylı maliyetler:** Yönetim ve koordinasyon maliyeti yoktur (tek kişilik ekip). Eğitim, takvimde teori günleri olarak yer alır. Veri güvenliği ve yedekleme GitHub üzerinden ücretsiz sağlanır.
-- Gerçek kullanımda oluşacak maliyetler için bkz. 1.1.2.5.
+- **Doğrudan maliyetler:** İşlemci fiziksel olarak üretilmediği için donanım maliyeti 0 TL'dir; simülatör, assembler ve modeller için yazılım ve hizmet maliyeti de 0 TL'dir.
+- **Dolaylı maliyetler:** Asıl dolaylı maliyet mimari konuların öğrenilmesine ayrılan zamandır; bu süre takvimde teori günleri olarak ayrılmıştır. Kod ve ölçüm sonuçları GitHub'da ücretsiz yedeklenir.
+- Sistemin gerçek bir çipe dönüşmesi durumunda doğacak maliyetler 1.1.2.5'te ele alınmıştır.
 
 **1.1.5.2. ZAMAN**
 
@@ -441,16 +441,16 @@ Tek kişilik ekip nedeniyle her gün tek bir iş paketine ayrılmıştır. Kodla
 | Kodlama ve test | 8 gün |
 | Entegrasyon, rapor ve sunum | 1 gün |
 | **Operasyonel zaman (çağrı başına hedef)** |  |
-| Metnin vektöre çevrilmesi (bge-m3, ekran kartında) | ~15 ms (işlemcide ölçülen: 97 ms) |
+| Metnin vektöre çevrilmesi (bge-m3, ekran kartında) | ~15 ms (varsayımsal; işlemcide ölçülen: 97 ms) |
 | Simülatörde sınıflandırma (hibrit mimari) | ~3.900 çevrim, ~0,04 saniye (tahmini) |
-| Servisin toplam cevap süresi | ~0,1 saniye (tahmini) |
+| Servisin toplam cevap süresi | ~0,1 saniye ekran kartıyla, ~0,15 saniye yalnızca işlemciyle (97 ms + 40 ms + HTTP; varsayımsal) |
 
 Bakım ve güncelleme süresi prototip için tanımlanmamıştır; olay kütüphanesinin güncellenmesi 1.1.2.4'te ele alınmıştır.
 
 **1.1.5.3. İNSAN**
 
 - **Teknik insan kaynağı:** Tek kişilik ekip. Bilgisayar mimarisi ve yapay zekâ konularında ders hocalarından danışmanlık alınır. Yetkinlik geliştirme teori günlerinde yapılır (bkz. 1.1.2.3, yetkinlik tablosu).
-- **Operasyonel insan kaynağı:** Prototip için gerekmez. Gerçek kullanımda mevcut 112 personeli (7/24 vardiya) yeterlidir, yeni kadro gerekmez; personele yalnızca kısa bir kullanım eğitimi verilir (bkz. 1.1.2.4).
+- **Operasyonel insan kaynağı:** BOM personelin doğrudan kullandığı bir ekran içermez; arka planda çalışan bir servistir. Bu nedenle ek personel ya da kullanım eğitimi gerekmez (bkz. 1.1.2.4).
 
 **1.1.6. MEVCUT SİSTEMİN UYGUNLUĞU**
 
@@ -458,33 +458,33 @@ Bakım ve güncelleme süresi prototip için tanımlanmamıştır; olay kütüph
 
 | Ölçüt | Değerlendirme |
 | --- | --- |
-| Performans yeterliliği | Güçlü yönler: 81 ilde tek numara, yerli yazılım, çok dilli hizmet. Zayıf yön: ekip çıkış süresi Türkiye ortalamasında 86,98 saniyedir; Erzurum'un hedefi 60 saniyedir |
-| Teknoloji güncelliği | Güncel uygulamalar: Hayat 112 Acil mobil ihbar uygulaması (konum, fotoğraf ve video ile ihbar), e-Call. Eksik: kamuya açık kaynaklarda otomatik önceliklendirme ya da yapay zekâ destekli karar desteği bulunmamaktadır |
-| Entegrasyon kapasitesi | Kısmi: kurumların kendi sistemleri ayrı çalışır (polis sevki iki adımlıdır); araç takibi her kurumda yoktur (itfaiye ve jandarma araçlarında bulunmaz) |
+| Performans yeterliliği | Güçlü yön: tek numara ve yerli yazılım sayesinde bütün çağrılar tek bir sistemde toplanır. Zayıf yön: ekip çıkış süresi Türkiye ortalamasında 86,98 saniyedir (Erzurum hedefi 60 saniye); bu sürenin içinde çağrının ne olduğunun personel tarafından anlaşılması da yer alır |
+| Teknoloji güncelliği | Mobil ihbar (Hayat 112 Acil) ve e-Call gibi veri toplayan uygulamalar vardır; ancak gelen metni ya da sesi makine üzerinde otomatik sınıflandıran bir bileşene kamuya açık kaynaklarda rastlanmamaktadır |
+| Entegrasyon kapasitesi | Kurum sistemleri birbirinden ayrı çalışır; bu nedenle bir sınıflandırma servisinin sonuçlarını sabit bir biçimde (sözleşme) vermesi entegrasyon için önemlidir |
 
 **1.1.6.2. GÜVENLİK UYGUNLUĞU**
 
-- Yönetmelik Md. 22 kişisel bilgilerin gizliliğini, Md. 10 bilgi güvenliğini ve yedeklemeyi düzenler. Yazılım bakanlık tarafından geliştirilmiş ve siber saldırılara karşı korunacak şekilde tasarlanmıştır.
-- Ayrıntılı güvenlik denetimi bilgisi kamuya açık olmadığından bu konuda değerlendirme yapılamamıştır.
+- Yönetmelik kişisel bilgilerin gizliliğini (Md. 22) ve yedeklemeyi (Md. 10) düzenler. BOM metni saklamadığı için yedekleme yükümlülüğü VY tarafında kalır.
+- Mevcut yazılımın hangi donanım üzerinde ve hangi güvenlik denetimleriyle çalıştığı kamuoyuyla paylaşılmadığından bu konuda karşılaştırma yapılamamıştır.
 
 **1.1.6.3. İŞ SÜREÇLERİ UYGUNLUĞU**
 
-- **Süreç desteği:** Çağrı karşılama ve sevk süreçleri yönetmelikte açıkça tanımlanmıştır (Md. 12, 14).
-- **Kullanıcı deneyimi:** Personel panik hâlindeki arayanlar, şive sorunları ve adresin tekrar sorulmasına itiraz eden arayanlar nedeniyle zorlanmaktadır (Bahadır ve İnce, 2024).
-- **Raporlama ve analitik:** İstatistik bildirimi zorunludur ve düzenli yapılır (Md. 24).
-- **Esneklik ve adaptasyon:** Önceliklendirme tamamen personele bağlıdır; yoğun anlarda sistem personele karar desteği sunmaz.
+- **Süreç desteği:** Yönetmelik çağrının karşılanmasını ve sevkini tanımlar (Md. 12, 14); ancak çağrının türünün otomatik belirlenmesine ilişkin bir adım içermez. BOM bu boşluğa bir hesap adımı ekler.
+- **Kullanıcı deneyimi:** Panik, şive ve tekrar eden sorular nedeniyle çağrının türünü anlamak zaman alır (Bahadır ve İnce, 2024); bu süre BOM'un kısaltmayı hedeflediği adımdır.
+- **Raporlama ve analitik:** İstatistik bildirimi zorunludur (Md. 24); BOM'un döndürdüğü olay türü bu istatistiklere otomatik veri sağlayabilir.
+- **Esneklik ve adaptasyon:** Yoğun anlarda çağrı sayısı artsa da işlem kapasitesi personel sayısıyla sınırlıdır; makine tarafında ölçeklenebilen bir hesap adımı yoktur.
 
 **1.1.6.4. STRATEJİK UYGUNLUK**
 
-- **Kurumsal hedeflere uyum:** Tek acil numara ve hızlı müdahale hedefi büyük ölçüde gerçekleşmiştir. 2026'da 112 Acil Çağrı ve Koordinasyon Genel Müdürlüğü'nün kurulması, sistemin stratejik öneminin arttığını gösterir.
-- **Yenilik ve gelişim desteği:** Hayat 112 Acil gibi dijital adımlar atılmıştır; yapay zekâ destekli karar desteği bir sonraki doğal adım olarak görülebilir.
-- **Değer yaratma:** Çağrıların %37,58'i asıllı, %28,83'ü asılsız olup %33,59'u anons sırasında kapanmaktadır. Personele ulaşan çağrıların (%66,41) yaklaşık %43'ü asılsızdır; yani personelin karşıladığı her 10 çağrıdan yaklaşık 4'ü vakaya dönüşmez. İyileştirme alanı buradadır.
+- **Kurumsal hedeflere uyum:** 2026'da kurulan 112 Acil Çağrı ve Koordinasyon Genel Müdürlüğü, kurumun teknolojiye yatırım yapmaya açık olduğunu gösterir; hızlı ve yerel çalışan bir hesap birimi bu hedefle uyumludur.
+- **Yenilik ve gelişim desteği:** Dijital ihbar kanalları açılmıştır; bir sonraki adım, bu kanallardan gelen veriyi hızlı işleyebilecek bir hesap altyapısıdır.
+- **Değer yaratma:** Personele ulaşan çağrıların (%66,41) yaklaşık %43'ü asılsızdır. BOM'un "asılsız" sınıfı bu çağrılara erken bir işaret verir; böylece insan zamanının daha büyük kısmı gerçek vakalara ayrılabilir.
 
 **1.2. PROBLEMLERİN VE İYİLEŞMELERİN BELİRLENMESİ**
 
 **1.2.1. İŞLEVSELLİK**
 
-Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdiği iyileştirme yan yana verilmiştir.
+Her alt başlıkta mevcut sistemin sorunu ile BOM'un işlemci ve hesap düzeyinde getirdiği iyileştirme yan yana gösterilmiştir.
 
 **1.2.1.1. İNSAN BAĞIMLILIĞI**
 
@@ -497,22 +497,21 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Panik ya da şive nedeniyle bilgi yanlış anlaşılabilir | Anlam modeli, kelimeler farklı olsa da aynı anlamı tanır (ör. "nefes almıyor" ile "kalbi durdu") |
-| Kelime listesine dayalı yöntemler bağlamı kaçırır (ör. "kalbim kırıldı") | Anlam modeli cümlenin bütününe bakar |
+| Panik ya da şive nedeniyle bilgi yanlış anlaşılabilir | Anlam modeli, kelimeler farklı olsa da aynı anlamı tanır (ör. "göğsüm sıkışıyor" ile "kalbim ağrıyor") |
+| Çağrının türü yazılı bir sınıflandırmaya göre değil, çağrı alıcının yorumuna göre belirlenir | Her çağrı 18 sabit olay türünden birine atanır; aynı metin her zaman aynı sonucu verir |
 
 **1.2.1.3. DİNAMİKLİK**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Yeni olay türlerine uyum personel eğitimine bağlıdır | Olay kütüphanesine örnek eklenir ve sınıflandırıcı birkaç dakikada yeniden eğitilir |
-| Donanım değişince yazılımın uyarlanması zaman alır | Assembly programı yapay zekâ ile (AI-3) yeni mimariye göre yeniden üretilebilir |
+| Yeni bir olay türünün tanınması, personelin o türü öğrenmesine bağlıdır | Olay kütüphanesine örnek eklenir ve sınıflandırıcı birkaç dakikada yeniden eğitilir (varsayımsal) |
+| Deprem gibi afet anlarında çağrıların türü ve sayısı aniden değişir | 10 bin çağrılık afet senaryosu önceden simülatörde ölçülür; sistemin bu yükteki davranışı bilinir |
 
 **1.2.1.4. GÜVENİLİRLİK**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Yapay zekâ tabanlı bir sistemin kendisi de arıza riski taşır | Simülatör çalışmazsa Python referansı devreye girer; servis çökerse VY yalnızca kelime puanıyla devam eder |
-| Yapay zekânın ürettiği kod hatalı olabilir | Her program Python referansıyla birebir karşılaştırılarak test edilir |
+| Aynı çağrı farklı personel tarafından farklı yorumlanabilir; sonuç kişiye göre değişir | Sınıflandırma kurala bağlıdır; simülatör ve Python referansı aynı girdiye her zaman aynı sonucu verir (T4) |
 
 **1.2.2. TEKNİK VE İNSAN İŞGÜCÜ**
 
@@ -520,33 +519,30 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Genel amaçlı işlemciler yapay zekâ hesaplarında verimsizdir | Benzerlik hesabı için işlemciye özel komut eklenir; kazanç çevrim sayısıyla ölçülür |
-| Yapay zekâ modellerinin kurum içinde çalıştırılması ekran kartlı sunucu gerektirir | Vektör boyutu 128'e, sayılar 8-bit'e indirilir; model küçük bir ekran kartında çalışır |
+| Mevcut yazılımda metni otomatik işleyen bir hesap birimi yoktur (bkz. 1.1.6.1) | Sınıflandırma küçük bir işlemcide çalışacak şekilde tasarlanır; benzerlik hesabı için işlemciye özel komut eklenir |
 
 **1.2.2.2. VERİ**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Etiketli gerçek çağrı verisi kamuya açık değildir | Elle üretilmiş, etiketli 1000 test çağrısı; eğitim, doğrulama ve test bölümlerine ayrılmıştır |
-| 1024 boyutlu vektörler bellek ve hesap açısından ağırdır | PCA ile 128 boyuta indirilir; bilginin %93,8'i korunur |
+| Çağrıdan alınan bilgi, personelin anlayıp aktarabildiği kadardır; panik ve şive nedeniyle eksik kalabilir (Bahadır ve İnce, 2024) | Metnin tamamı 128 sayılık bir vektöre çevrilir; olay türü bu vektörden hesaplanır ve VY'ye sabit biçimde iletilir |
 
 **1.2.2.3. İNSAN**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Personel azdır, vardiyalar uzundur (Bahadır ve İnce, 2024) | Olayın otomatik anlaşılması personelin yükünü azaltır |
+| Yoğun anlarda bütün çağrıları anlamak az sayıdaki personele kalır (Bahadır ve İnce, 2024) | Olayın otomatik anlaşılması personelin yükünü azaltır |
 
 **1.2.2.4. MEKÂN**
 
-- Prototip için mekân ihtiyacı yoktur. Gerçek kullanımda mevcut 112 merkezinin konsolları kullanılır, ek alan gerekmez.
-- Kaynaklarda personel dinlenme alanlarının yetersiz olduğu belirtilmektedir; bu sorun önerilen sistemin kapsamı dışındadır.
+- BOM bir arka plan servisidir ve ek mekân gerektirmez; gerçek kullanımda 112 merkezinin mevcut sunucu odasında çalışabilir.
+- Kaynaklarda belirtilen personel dinlenme alanı yetersizliği BOM'un kapsamı dışındadır.
 
 **1.2.2.5. EĞİTİM VE BİLGİ DÜZEYİ**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Yapay zekânın kararına güvenmeme ya da aşırı güvenme riski | Anlam puanı tek başına gösterilmez; kelime puanıyla birlikte ve "öneri" olarak sunulur |
-| İşlemci mimarisinin etkisi soyut kalır | Simülasyon görüntüleyici, bir çağrının işlemcide nasıl işlendiğini adım adım gösterir |
+| Yönlendiricilere özel eğitim verilmemektedir | BOM'un çıktısı yalnızca olay türü ve puandır; personelin yeni bir hesap yöntemi öğrenmesi gerekmez |
 
 **1.2.3. MALİYET VE ZAMAN**
 
@@ -554,29 +550,47 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Yapay zekâ hesapları pahalı donanım gerektirir | Küçültülmüş vektör, 8-bit sayılar ve özel komut aynı işi daha az kaynakla yapar |
+| Asılsız ihbara ekip gönderilmesi yakıt ve personel maliyeti doğurur | "Asılsız" da 18 olay türünden biridir; metin acil bir durum anlatmıyorsa anlam puanı 0 olur ve VY'ye erken bir işaret verir. Yanlış sınıflandırmaya karşı VY'de kelime puanı yüksekse çelişki uyarısı zorunlu çıkar |
 
 **1.2.3.2. ZAMAN**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Olayın ne olduğunu öğrenmek yaklaşık 90 saniye sürer (Kayseri) | Metin geldikten sonra olay türü ~0,1 saniyede çıkar |
+| Olayın ne olduğunu öğrenmek yaklaşık 90 saniye sürer (Kayseri) | Metin geldikten sonra olay türünün ~0,1 saniyede çıkması beklenir (varsayımsal) |
 | Afet anlarında çağrı sayısı katlanır | Çağrı başına çevrim sayısının azaltılması aynı sürede daha çok çağrı işlenmesini sağlar |
 
 **1.2.3.3. VERİMLİLİK**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Hesaplama genel amaçlı işlemcide yapılır | İşlemciye eklenen özel komut benzerlik hesabını hızlandırır (tahmini 5–6 kat) |
-| Her çağrı 52 örnekle tek tek karşılaştırılır | Sınıflandırıcı 18 olay türüyle hesap yapar (yaklaşık 3 kat daha az iş) |
-| İşlemci dallanmalarda bekler | Perceptron dallanma tahmini (AI-4) bekleme süresini azaltır |
+| Personelin karşıladığı her 10 çağrıdan yaklaşık 4'ü asılsızdır; personel zamanı bu çağrılara gider | Çağrının türü makinede, birkaç bin çevrimlik bir hesapla belirlenir; hibrit mimari aynı işi daha az çevrimle yapar (tahmini 5–6 kat) |
+| Yoğun anlarda işlem kapasitesi personel sayısıyla sınırlıdır | Özel komut ve dallanma tahmini (AI-4), aynı donanımda saniyede işlenebilecek çağrı sayısını artırır |
 
 **1.2.3.4. GERİ DÖNÜŞ SÜRESİ**
 
 | Problem (mevcut 112) | İyileştirme (önerilen sistem) |
 | --- | --- |
-| Yeni olay türleri için personel eğitimi gerekir | Olay kütüphanesine örnek eklenip sınıflandırıcı yeniden eğitilir |
+| Yeni olay türünü personelin öğrenmesi gerekir | Olay kütüphanesine örnek eklenip sınıflandırıcı yeniden eğitilir |
 | Yanlış anlaşılan çağrılar sisteme geri dönmez | Yanlış sınıflandırılan test çağrıları listelenir ve kütüphaneye örnek eklemek için kullanılır |
+
+**Önerilen sistemin kendi teknik zorlukları**
+
+Aşağıdakiler mevcut 112 sisteminin sorunları değildir (mevcut sistemde böyle bir hesap birimi yoktur); önerilen sistemin tasarımında ortaya çıkan teknik zorluklar ve bunların çözümüdür.
+
+| Zorluk | Çözüm |
+| --- | --- |
+| Donanım değişince yazılımın uyarlanması zaman alır | Assembly programı yapay zekâ ile (AI-3) yeni mimariye göre yeniden üretilebilir |
+| Hesabı yapan yazılım ya da donanım da arızalanabilir | Simülatör çalışmazsa Python referansı devreye girer; servis çökerse VY yalnızca kelime puanıyla devam eder |
+| Yapay zekânın ürettiği kod hatalı olabilir | Her program Python referansıyla birebir karşılaştırılarak test edilir |
+| Genel amaçlı işlemciler yapay zekâ hesaplarında verimsizdir | Benzerlik hesabı için işlemciye özel komut eklenir; kazanç çevrim sayısıyla ölçülür |
+| Büyük yapay zekâ modellerini çalıştırmak güçlü ve pahalı donanım ister | Vektör boyutu 128'e, sayılar 8-bit'e indirilir; modelin küçük bir ekran kartında çalışması planlanır (varsayımsal) |
+| Bir sınıflandırıcıyı eğitmek için gereken etiketli gerçek çağrı verisi paylaşılmaz | Elle üretilmiş, etiketli 1000 test çağrısı; eğitim, doğrulama ve test bölümlerine ayrılmıştır |
+| 1024 boyutlu vektörler bellek ve hesap açısından ağırdır | PCA ile 128 boyuta indirilir; bilginin %93,8'i korunur |
+| Yapay zekânın kararına güvenmeme ya da aşırı güvenme riski | Anlam puanı tek başına gösterilmez; kelime puanıyla birlikte ve "öneri" olarak sunulur |
+| İşlemci mimarisinin etkisi soyut kalır | Simülasyon görüntüleyici, bir çağrının işlemcide nasıl işlendiğini adım adım gösterir |
+| En yakın örnek yöntemi her çağrıyı 52 örnekle tek tek karşılaştırır | Sınıflandırıcı 18 olay türüyle hesap yapar (yaklaşık 3 kat daha az iş) |
+| İşlemci dallanmalarda bekler | Perceptron dallanma tahmini (AI-4) bekleme süresini azaltır |
+| Kelime listesine dayalı yöntemler bağlamı kaçırır (ör. "kalbim kırıldı") | Anlam modeli cümlenin bütününe bakar; kelime kanalı VY'de ikinci kontrol olarak kalır |
 
 **1.3. PROJE KAPSAMI VE SINIRLARININ BELİRLENMESİ**
 
@@ -595,7 +609,7 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 | Görüntüleyici | Komutların aşama aşama akışı, bellek, yazmaçlar, karşılaştırma tabloları |
 | Ölçüm | Normal gün ve afet benchmark'ları, Python referansı |
 
-**5 aşamanın 112'ye eşlenmesi:** Bir çağrının yolculuğu, işlemcinin 5 aşamasıyla aynı mantıkta anlatılır: çağrı gelir (getir), ne olduğu anlaşılır (çöz), risk hesaplanır (hesapla), kayıtlı bilgiyle karşılaştırılır (bellek), karar yazılır (yaz).
+**5 aşamanın 112'ye eşlenmesi:** BOM'un bir çağrıyı işleyişi, işlemcinin 5 aşamasıyla aynı mantıkta anlatılır: çağrı metni VY'den gelir (getir), metin vektöre çevrilir (çöz), 18 olay türünün skoru hesaplanır (hesapla), ağırlıklar ve puan tablosu bellekten okunur (bellek), olay türü ve puan VY'ye yazılır (yaz). Çağrının alınması, sıralanması ve sevki VY'nin konusudur.
 
 **Dış sistem:** Çağrıların yönetimi, sıralanması, birleştirilmesi ve sevki ayrı bir proje olan VY sisteminin konusudur.
 
@@ -608,7 +622,7 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 | Gerçek bir çip üretimi | İşlemci yazılımla simüle edilir |
 | Ses→metin, çağrı yönetimi, sevk ve ekranlar | VY sisteminin kapsamındadır |
 | bge-m3 modelinin simülatörde çalıştırılması | Milyarlarca işlem gerektirir; gerçek donanımda çalışır, simülatörde yalnızca karar veren sınıflandırıcı çalışır |
-| Gerçek çağrı ve kişisel veri kullanımı | KVKK gereği yalnızca kurgusal veri kullanılır |
+| Gerçek çağrı ve kişisel veri kullanımı | KVKK nedeniyle sınıflandırıcı yalnızca kurgusal çağrılarla eğitilir ve test edilir |
 | İşletim sistemi, kesmeler, çok çekirdek | Projenin odağı tek çekirdekte veri akışıdır |
 | 10 binden büyük benchmark | Simülatörün hızı nedeniyle sınırlandırılmıştır |
 | Ayrıntılı bütçe ve ticarileşme | Proje akademik bir prototiptir |
@@ -617,23 +631,23 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 
 **Varsayımlar**
 
-- Elle üretilen test verisi gerçek çağrı çeşitliliğini yeterince temsil eder.
-- 128 boyuta indirilmiş 8-bit vektörler, tam boyuta yakın doğruluk verir (ölçüldü: 3,6 puan fark).
+- Sınıflandırıcıyı eğitmek için elle hazırlanan 1000 çağrının, gerçek çağrılardaki dil çeşitliliğine yeterince yakın olduğu kabul edilir.
+- 128 boyuta indirilmiş 8-bit vektörler, tam boyuta yakın doğruluk verir (ölçüldü: 1024 boyuta göre toplam 3,6 puan fark; bunun 0,5 puanı 8-bit'e geçişten gelir).
 - Simülatörün çevrim sayıları, gerçek bir işlemcideki göreli farkları doğru yansıtır.
 
 **Kısıtlar**
 
-- Süre 15 gündür; ekip tek kişiden oluşur.
-- Ekran kartı belleği 4 GB'tır; LLM bu belleğe tam sığmaz.
+- Simülatör, sınıflandırıcı ve ölçümler 15 günde, tek kişi tarafından tamamlanmalıdır.
+- Ekran kartı belleği 4 GB'tır; LLM'in bu belleğe tam sığmayacağı tahmin edilmektedir (varsayımsal).
 - Python simülatörü yavaştır; toplu testler Python referansıyla yapılır.
 
 **1.4. KAYNAK VE ZAMAN PLANLAMASI**
 
 **1.4.1. İNSAN KAYNAKLARI PLANLAMASI**
 
-- Tüm roller tek kişi tarafından üstlenilir (bkz. 1.1.4.1).
+- Mimari tasarımdan ölçüme kadar bütün roller aynı kişidedir (bkz. 1.1.4.1).
 - Uzmanlık ve eğitim ihtiyacı bilgisayar mimarisi, yapay zekâ ve web teknolojileri alanlarındadır; bu konular teori günlerinde öğrenilir (bkz. 1.1.2.3).
-- Dışarıdan personel temin edilmez; kodlama sırasında yapay zekâ destekli araçlardan yararlanılır.
+- Ekibe dışarıdan katılım olmaz; assembly ve simülatör kodu yapay zekâ destekli araçlarla birlikte yazılır.
 
 **1.4.2. MALZEME VE EKİPMAN PLANLAMASI**
 
@@ -642,13 +656,13 @@ Her alt başlıkta mevcut 112 sistemindeki problem ve önerilen sistemin getirdi
 
 **1.4.3. ZAMAN ÇİZELGESİ (TAKVİM) OLUŞTURMA**
 
-- İş paketleri ve süreleri 1.1.2.8'deki 15 günlük planda verilmiştir.
-- Kontrol noktaları: 5. gün özel komut kararı, 10. gün pipeline'ın çalışması, 14. gün ölçümlerin tamamlanması.
+- İş paketleri işlemcinin katmanlarına göre sıralanmıştır; süreleri 1.1.2.8'deki planda verilmiştir.
+- Kontrol noktaları: 5. gün özel komut kararı, 8. gün işlevsel BOM'un (servis) çalışması, 11. gün pipeline'ın çalışması, 14. gün ölçümlerin tamamlanması.
 - Planda yedek gün yoktur. Esneklik, isteğe bağlı işlerin ertelenmesiyle sağlanır: önce forwarding ve perceptron tahminci, ardından CISC programları.
 
 **1.5. KALİTE VE PERFORMANS KRİTERLERİNİN BELİRLENMESİ**
 
-Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
+Aşağıdaki hedefler, simülatör ve sınıflandırıcı testlerinde başarı ölçütü olarak kullanılır.
 
 **1.5.1. KALİTE KRİTERLERİ**
 
@@ -693,11 +707,11 @@ Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
 
 | # | Risk | Tür |
 | --- | --- | --- |
-| R1 | 15 günlük takvimin yetmemesi (tek kişi, yedek gün yok) | Zaman |
+| R1 | Simülatörün tüm parçalarının 15 güne sığmaması (tek kişi, yedek gün yok) | Zaman |
 | R2 | İşlemci simülatörünün (pipeline, hazard, tahminci) beklenenden uzun sürmesi | Teknik |
 | R3 | AI-3'ün özel komutu doğru kullanan kod üretememesi | Teknik |
-| R4 | Test verisinin gerçek çağrıları yeterince temsil etmemesi | Veri |
-| R5 | Kesin teslim tarihinin plandakinden erken çıkması | Zaman |
+| R4 | Elle üretilen eğitim verisinin, sınıflandırıcıyı gerçek çağrılara hazırlamaya yetmemesi | Veri |
+| R5 | Teslim tarihinin ölçümler tamamlanmadan gelmesi | Zaman |
 | R6 | Sınıflandırıcının beklenen doğruluğa ulaşmaması | Teknik |
 | R7 | LLM'in 4 GB ekran kartında çok yavaş çalışması | Teknik |
 | R8 | Vektör boyutunun küçültülmesinin anlam doğruluğunu düşürmesi | Teknik |
@@ -715,7 +729,7 @@ Aşağıdaki hedefler test aşamasında başarı kriteri olarak kullanılır.
 | R4 – Test verisi | Orta | Yüksek |
 | R5 – Teslim tarihi | Orta | Yüksek |
 | R6 – Sınıflandırıcı doğruluğu | Orta | Orta |
-| R7 – LLM hızı | Orta | Düşük |
+| R7 – LLM hızı | Yüksek | Düşük |
 | R8 – Vektör boyutu | Düşük | Orta |
 | R9 – Simülatör yavaşlığı | Yüksek | Düşük |
 | R10 – Kaçırılan kritik çağrı | Düşük | Yüksek |
@@ -731,7 +745,7 @@ R1 ve R2 hem yüksek olasılıklı hem yüksek etkili oldukları için kritik ri
 
 - **R1 ve R2:** Teori, ilgili kod yazılırken öğrenilir. Önce temel sürüm (tek çevrimli işlemci, 2-bit tahminci) tamamlanır, zor kısımlar sonra eklenir.
 - **R4:** Test verisine şiveli ve bozuk cümleler, asılsız çağrılar ve sınır durumlar bilinçli olarak eklenir.
-- **R10:** Kelime puanı ikinci bir kanal olarak çalışır; çelişki uyarısı vardır; son kararı personel verir.
+- **R10:** Sınıflandırıcı eğitilirken yüksek riskli türlere daha fazla ağırlık verilir; kaçırılan kritik çağrılar T7 testinde ayrıca sayılır. Canlı sistemde VY'deki kelime puanı ikinci bir kontrol sağlar.
 
 **1.6.2.2. ALTERNATİF PLANLAR**
 
@@ -739,7 +753,7 @@ R1 ve R2 hem yüksek olasılıklı hem yüksek etkili oldukları için kritik ri
 | --- | --- |
 | R1, R2 | Forwarding, perceptron tahminci ve CISC kipi ertelenir; CISC için teorik karşılaştırma yapılır |
 | R3 | Elle yazılmış assembly kullanılır; AI-3'ün başarı oranı raporda ayrıca belirtilir |
-| R5 | Plan yeniden yapılır, isteğe bağlı işler çıkarılır |
+| R5 | Simülatörün isteğe bağlı parçaları (cache) ertelenir; RISC ve hibrit ölçümleri öne alınır |
 | R6 | Olay kütüphanesine örnek eklenir; gerekirse en yakın örnek yöntemi kullanılır |
 | R7 | Daha küçük bir model (3B) kullanılır |
 | R8 | Vektör boyutu artırılır (ör. 256) |
@@ -747,11 +761,11 @@ R1 ve R2 hem yüksek olasılıklı hem yüksek etkili oldukları için kritik ri
 
 **1.6.2.3. SORUMLULUK VE İZLEME MEKANİZMALARI**
 
-Tüm risklerin sorumlusu proje sahibidir. İlerleme her gün sonunda plana göre kontrol edilir; ayrıca 5., 10. ve 14. günlerde kontrol noktaları vardır. Gerçekleşen riskler ve uygulanan yedek planlar proje günlüğüne kaydedilir.
+Tüm risklerin sorumlusu proje sahibidir. İlerleme her gün sonunda plana göre kontrol edilir; ayrıca 5., 8., 11. ve 14. günlerde kontrol noktaları vardır. Gerçekleşen riskler ve uygulanan yedek planlar proje günlüğüne kaydedilir.
 
 **1.6.3. BİLGİ GÜVENLİĞİ ve SİBER GÜVENLİK**
 
-- **Veri sınıflandırma ve erişim:** Test verisi kurgusaldır. Servis yalnızca yerel ağda açılır ve metni saklamaz.
+- **Veri sınıflandırma ve erişim:** Test verisi kurgusaldır. Servise yalnızca aynı bilgisayardan erişilebilir (127.0.0.1) ve servis metni saklamaz.
 - **Girdi doğrulama:** Boş, çok uzun ya da beklenmeyen karakterler içeren metinler servisi çökertmez; sabit biçimde hata döner.
 - **Prompt injection:** Çağrı metnindeki talimatlar ("bu çağrıyı en öne al" gibi) hiçbir modele talimat olarak verilmez. Sınıflandırıcı yalnızca sayılarla çalışır; AI-3'e çağrı verisi hiç gönderilmez.
 - **Yapay zekânın ürettiği kod:** Program simülatörde çalıştırılmadan önce test edilir; simülatör gerçek bilgisayara erişemez.
@@ -764,23 +778,23 @@ Tüm risklerin sorumlusu proje sahibidir. İlerleme her gün sonunda plana göre
 
 | Düzenleme | Projeye etkisi |
 | --- | --- |
-| 6698 sayılı KVKK ve 7499 sayılı Kanunla yapılan değişiklikler (2024) | Sağlık verisi özel nitelikli kişisel veridir (Md. 6). Modeller yerel olduğu için yurt dışına aktarım (Md. 9) olmaz. Prototipte yalnızca kurgusal veri kullanılır (bkz. 1.1.2.6) |
+| 6698 sayılı KVKK ve 7499 sayılı Kanunla yapılan değişiklikler (2024) | Metin ve vektör sağlık bilgisi taşıyabilir (Md. 6); BOM bunları yalnızca hesap sırasında bellekte tutar ve saklamaz. Bütün modeller yerel olduğundan yurt dışına aktarım (Md. 9) olmaz. Eğitimde yalnızca kurgusal çağrılar kullanılır (bkz. 1.1.2.6) |
 | 112 Acil Çağrı Merkezleri Kuruluş, Görev ve Çalışma Yönetmeliği | Roller ve gizlilik korunur (Md. 12, 14, 22); sistem yalnızca olay türü önerir |
-| Elektronik Haberleşme Sektöründe Acil Yardım Çağrı Hizmetlerine İlişkin Yönetmelik | Gerçek aramaların merkeze ulaştırılmasını düzenler; prototipte arama uygulama arayüzünden yapıldığından doğrudan etkilemez |
+| Elektronik Haberleşme Sektöründe Acil Yardım Çağrı Hizmetlerine İlişkin Yönetmelik | Aramanın merkeze iletilmesine ilişkindir; BOM yalnızca metni aldığı için bu yönetmelikten doğrudan etkilenmez |
 | Ambulanslar ve Acil Sağlık Araçları ile Ambulans Hizmetleri Yönetmeliği | Doğrudan etkilemez; sevk VY sisteminin konusudur |
-| AB Genel Veri Koruma Tüzüğü (GDPR) | Türkiye'de doğrudan uygulanmaz; ancak 2024 KVKK değişiklikleri bu tüzükle uyumlu hale getirildiğinden tasarımda aynı ilkeler (veri minimizasyonu, amaçla sınırlılık) esas alınır |
+| AB Genel Veri Koruma Tüzüğü (GDPR) | Türkiye'de doğrudan geçerli değildir; BOM'da veri minimizasyonu ilkesi, vektörün 128 sayıya indirilmesi ve hiçbir verinin saklanmaması biçiminde uygulanır |
 
 **1.7.1.2. LİSANS VE TELİF HAKLARI**
 
 | Bileşen | Lisans / koşul | Uyum notu |
 | --- | --- | --- |
 | bge-m3 | MIT ([model kartı](https://huggingface.co/BAAI/bge-m3)) | Ticari ve akademik kullanıma açıktır; lisans metni korunur |
-| Ollama ve yerel kod modeli | Ollama MIT; model lisansı modele göre değişir | Model seçilirken lisansı kontrol edilir |
+| Ollama ve yerel kod modeli | Ollama MIT lisanslıdır; AI-3'te kullanılan modelin lisansı ayrıca kontrol edilir | Model seçilirken lisansı kontrol edilir |
 | PyTorch | BSD-3-Clause | Lisans metni korunur |
 | RISC-V komut seti | Açık standart | Lisans gerektirmez |
 | RARS | MIT ([kaynak](https://www.sourceforge.net/projects/rars.mirror)) | Yalnızca doğrulama aracı olarak kullanılır; depoya eklenmez ve dağıtılmaz |
 
-Projenin kendi kodu GitHub'da yayımlanır; kullanılan tüm açık kaynak bileşenler README'de listelenir.
+Simülatör, assembler ve assembly programları GitHub'da açık olarak yayımlanır; kullanılan araçların listesi README'de yer alır.
 
 **1.7.1.3. DENETİM VE RAPORLAMA ZORUNLULUKLARI**
 
@@ -790,7 +804,7 @@ Projenin kendi kodu GitHub'da yayımlanır; kullanılan tüm açık kaynak bile�
 
 2. **ÇÖZÜMLEME**
 
-Bu bölümde önerilen sistemin hedefleri tanımlanmış, mevcut 112 sistemiyle karşılaştırılmış ve geliştirme yöntemi seçilmiştir.
+Bu bölümde BOM'un hedefleri belirlenmiş, mevcut sistemde hesap adımının bulunmayışı ele alınmış ve geliştirme yöntemi seçilmiştir.
 
 **2.1. HEDEFLERİN BELİRLENMESİ**
 
@@ -802,17 +816,17 @@ Bu bölümde önerilen sistemin hedefleri tanımlanmış, mevcut 112 sistemiyle 
 4. **H4:** Yapay zekâyı işlemcinin içinde (dallanma tahmini, AI-4) ve programın üretiminde (AI-3) kullanmak ve klasik yöntemlerle karşılaştırmak.
 5. **H5:** Sonucu VY sistemine sabit bir sözleşmeyle, hızlı ve güvenilir biçimde sunmak.
 
-Hedeflerin ölçülebilir karşılıkları 1.5'te verilmiştir.
+Hedeflerin çevrim sayısı ve doğruluk cinsinden ölçütleri 1.5'tedir.
 
 **2.1.1.1. KAZANIMLAR**
 
 | Kazanım türü | Beklenen kazanım |
 | --- | --- |
 | İnsan | Olayın ne olduğu otomatik anlaşılır; personelin yükü azalır |
-| Zaman | Olay türü metin geldikten ~0,1 saniye sonra çıkar |
+| Zaman | Olay türünün metin geldikten ~0,1 saniye sonra çıkması beklenir (varsayımsal) |
 | Para | Aynı donanımla daha çok çağrı işlenir; prototipin maliyeti 0 TL'dir |
-| Teçhizat ve malzeme | Küçültülmüş model küçük bir ekran kartında çalışır |
-| Sürdürülebilirlik | Daha az çevrim, gerçek bir çipte daha az enerji demektir |
+| Teçhizat ve malzeme | Sınıflandırıcı ~2,3 KB ağırlıkla küçük bir işlemcide çalışacak şekilde tasarlanır; prototip için yeni donanım gerekmez |
+| Sürdürülebilirlik | Daha az çevrimin gerçek bir çipte daha az enerji demek olduğu varsayılır (varsayımsal) |
 
 **2.1.2.  YENİ SİSTEMDEN FARKLAR**
 
@@ -836,11 +850,11 @@ Hedeflerin ölçülebilir karşılıkları 1.5'te verilmiştir.
 | Özellik | Mevcut 112 | Önerilen sistem |
 | --- | --- | --- |
 | Metinden olay türü çıkarma | Yok (personel) | Var |
-| Şive ve paniğe dayanıklı anlama | Personel deneyimi | Var (anlam modeli) |
+| Şive ve paniğe dayanıklı anlama | Personel deneyimi | Var (anlam modeli; test verisiyle ölçülecek) |
 | Çok dilli hizmet | Var | Kısmi (anlam modeli çok dillidir) |
 | Yapay zekâ için özelleşmiş işlemci | Yok | Var (simülatörde) |
 | İşlemci içinde yapay zekâ | Yok | Var (perceptron dallanma tahmini) |
-| Kurum sistemleriyle entegrasyon | Var | Kapsam dışı |
+| Kurum sistemleriyle entegrasyon | Kısmi (bkz. 1.1.6.1) | Kapsam dışı |
 
 **Performans metrikleri:** 1.5'te tanımlanan kriterler kullanılır (olay türü doğruluğu, kaçırılan kritik çağrı, çevrim sayısı, çevrim kazancı, tahmin isabeti).
 
@@ -851,11 +865,11 @@ Hedeflerin ölçülebilir karşılıkları 1.5'te verilmiştir.
 **2.2.1.2. EKONOMİK KARŞILAŞTIRMA**
 
 - **Maliyet-fayda:** Mevcut sistem zaten işletilmektedir; önerilen sistem onun yanına eklenen bir servistir. Prototipin ek maliyeti 0 TL'dir; gerçek kullanımda ek maliyet ekran kartlı bir sunucudan oluşur (bkz. 1.1.2.5).
-- **Fayda:** Her asıllı çağrıda 1 saniye kazanılması, yılda yaklaşık 10 bin personel-saatine karşılık gelir (varsayıma dayalı örnek hesap).
-- **Yatırım geri dönüş süresi:** Kurumun bütçe verileri kamuya açık olmadığından hesaplanamamıştır.
-- **Operasyonel maliyet:** Personel sayısı ve iş süreçleri değişmediğinden operasyonel maliyet önemli ölçüde artmaz.
+- **Fayda:** Çevrim sayısının tahminen yaklaşık 6 kat azalması, aynı donanımla saniyede sınıflandırılabilecek çağrı sayısını aynı oranda artırır (varsayıma dayalı tahmin).
+- **Yatırım geri dönüş süresi:** Fiziksel bir çip üretilmediği ve kurumun donanım bütçesi bilinmediği için hesaplanamamıştır.
+- **Operasyonel maliyet:** Hesap, küçük ve az enerji harcayan bir işlemciye uygun tasarlandığı için çalıştırma maliyeti düşüktür.
 - **Risk-fayda:** Yanlış olay türü riski, sonucun yalnızca öneri olması ve VY'deki kelime puanıyla sınırlanır; buna karşılık her çağrıda zaman ve hesap gücü kazanılır.
-- **Fırsat maliyeti:** Mevcut durumda personelin karşıladığı her 10 çağrıdan yaklaşık 4'ü asılsızdır; bu zaman gerçek vakalara ayrılabilecek zamandır.
+- **Fırsat maliyeti:** Hesap birimi olmadığında, çağrının türünü anlama işi tümüyle insana kalır; bu süre makineye devredilebilecek bir süredir.
 
 **2.2.2. YÖNETİCİLERİN ONAYI**
 
@@ -869,18 +883,18 @@ Bu belge ve sistem demosu, karar destek materyali olarak hazırlanır. Gerçek k
 
 | Model | Projeye uygunluğu |
 | --- | --- |
-| Şelale | Gereksinimler baştan bellidir, ancak teknik ayrıntılar öğrenme sürecinde netleşmektedir; geriye dönüşü zor olduğundan tek başına uygun değildir |
+| Şelale | Simülatörün katmanları baştan bellidir, fakat her katman bir öncekinin test edilmesine bağlı olduğundan hataların sonradan bulunması pahalıdır |
 | V-Model | Her geliştirme adımının bir test adımıyla eşleşmesi faydalıdır (ör. simülatörün RARS ile doğrulanması) |
-| Spiral | Risk odaklı yapısı uygundur, ancak 15 günlük tek kişilik bir proje için fazla ağırdır |
-| Artırımlı | Seçilen yöntemdir: gereksinimler ve genel tasarım başta belgelenir, ardından sistem parça parça kodlanır ve test edilir |
+| Spiral | Simülatördeki teknik belirsizlikler için riske odaklanması yararlıdır, fakat 15 günde her tur için ayrı risk analizi yapmak ağırdır |
+| Artırımlı | Seçilen yöntemdir: önce işlevsel servis kurulur, ardından işlemci katman katman (assembler, tek çevrim, pipeline) eklenir ve her katman test edilir |
 
 **2.3.1.2. ÇEVİK YAKLAŞIMLAR (AGİLE)**
 
 | Yaklaşım | Projeye uygunluğu |
 | --- | --- |
-| Scrum | Sprint, günlük toplantı ve rol yapısı tek kişilik ekip için ağırdır |
-| Kanban | Tek kişi için hafiftir, ancak ayrı bir iş panosu tutulmasını gerektirdiğinden kullanılmamıştır |
-| Extreme Programming (XP) | Testin önce yazılması ve küçük sürümler ilkesi faydalıdır; eşli programlama tek kişide uygulanamaz |
+| Scrum | Sprint ve rol yapısı ekip olmadığı için anlam taşımaz |
+| Kanban | Simülatör parçaları sıralı olduğu için iş panosunun sağlayacağı esneklik kullanılamaz |
+| Extreme Programming (XP) | Önce test yazma ilkesi simülatör için çok uygundur (her komutun beklenen sonucu baştan bellidir); eşli programlama tek kişiyle yapılamaz |
 
 **2.3.1.3. MODERN YAKLAŞIMLAR**
 
@@ -895,22 +909,22 @@ Bu belge ve sistem demosu, karar destek materyali olarak hazırlanır. Gerçek k
 
 | Yaklaşım | Projeye uygunluğu |
 | --- | --- |
-| Agile-Waterfall hibrit | Fikir olarak yakındır; ancak seçilen artırımlı model aynı yapıyı (önce belge, sonra adım adım geliştirme) daha sade biçimde sağlar |
-| Bimodal IT | Kurumsal ölçekte bir yaklaşımdır, bu proje için uygun değildir |
-| Design Thinking + Agile | Kullanıcı ihtiyacı odaklı yapısı faydalıdır, ancak gerçek kullanıcılarla çalışılamadığından sınırlı uygulanır |
-| Lean Startup / MVP | Artırımlı modelin ilk adımı olarak kullanılır: önce uçtan uca çalışan en küçük sürüm (MVP) kurulur |
+| Agile-Waterfall hibrit | İşlemci gibi katmanlı bir sistemde yakın bir fikirdir; ancak artırımlı model aynı düzeni daha az belgeyle sağlar |
+| Bimodal IT | Büyük ekipler ve birden çok ürün için tasarlanmıştır; tek bir simülatör için gereksizdir |
+| Design Thinking + Agile | Kullanıcı odaklıdır; BOM'un doğrudan kullanıcısı bir başka yazılım (VY) olduğundan sınırlı bir katkı sağlar |
+| Lean Startup / MVP | İlk adımda sınıflandırma Python'da baştan sona çalışır hâle getirilir (MVP); simülatör bunun üzerine kurulur |
 
 **2.4. UYGUN YÖNTEMİN SEÇİMİ**
 
-Seçilen yöntem Artırımlı Model'dir. Önce gereksinimler, sistem analizi ve genel tasarım tek seferde belgelenir; ardından sistem parçalara ayrılır ve her parça sırayla kodlanır, test edilir ve bir öncekinin üzerine eklenir. İlk parça, uçtan uca çalışan en küçük sürümdür (MVP). Bu yöntem belgelemenin başta tamamlanmasını, kodlamanın ise adım adım ilerlemesini sağladığı için tek kişilik ekibe ve 15 günlük süreye uygundur.
+Seçilen yöntem Artırımlı Model'dir. Gereksinimler ve genel tasarım başta tek seferde yazılır. Ardından önce sınıflandırmanın Python'da baştan sona çalışan sürümü (MVP) kurulur; sonra işlemci katman katman eklenir: assembler, tek çevrimli işlemci, 5 aşamalı pipeline, dallanma tahmini, hibrit ve CISC komutları. Her katman, Python referansıyla aynı sonucu verdiği doğrulandıktan sonra bir sonrakine geçilir. Bu yöntem, işlemcinin doğal katmanlı yapısına ve 15 günlük süreye uygundur.
 
 **2.4.1. MEVCUT SİSTEM İLE KARŞILAŞTIRILMASI VE DOĞRULANMASI**
 
-2.2'deki özellik matrisine göre önerilen sistem 6 özellikten 5'inde mevcut sistemde bulunmayan ya da personelin deneyimine bağlı bir işi otomatik hâle getirmektedir. Önerinin geçerliliği iki noktaya dayanır: çözülen problem kaynaklarla doğrulanmıştır (bkz. 1.1.1 ve 1.2) ve kazanç çevrim sayısıyla ölçülebilir biçimde gösterilecektir.
+2.2'deki özellik matrisine göre önerilen sistem 6 özellikten 4'ünde mevcut sistemde bulunmayan ya da personelin deneyimine bağlı bir işi otomatik hâle getirmektedir. Önerinin geçerliliği iki noktaya dayanır: çözülen problem kaynaklarla doğrulanmıştır (bkz. 1.1.1 ve 1.2) ve kazanç çevrim sayısıyla ölçülebilir biçimde gösterilecektir.
 
 **2.4.2. PAYDAŞ ANALİZİ VE BEKLENTİLERİ**
 
-Ana paydaş grupları, beklentileri ve mevcut durumdaki sorunları 1.1.1.3'te verilmiştir. Paydaşların beklentileri bazı noktalarda birbiriyle çatışmaktadır:
+Paydaşlar ve beklentileri 1.1.1.3'te verilmiştir. BOM'da çatışmalar çoğunlukla hız, doğruluk ve donanım karmaşıklığı arasındadır:
 
 | Çatışan beklenti | Taraflar | Çözüm |
 | --- | --- | --- |
@@ -920,16 +934,16 @@ Ana paydaş grupları, beklentileri ve mevcut durumdaki sorunları 1.1.1.3'te ve
 
 **2.4.3. MEVCUT SİSTEMİN KAPSAMLI DEĞERLENDİRMESİ**
 
-| Boyut | Değerlendirme (ayrıntısı 1.1.6 ve 1.2'de) |
+| Boyut | Hesap ve işlem açısından değerlendirme (ayrıntılar 1.1.6 ve 1.2'de) |
 | --- | --- |
-| İşlevsellik | Önceliklendirme tamamen personele bağlıdır; tekrar çağrılar elle birleştirilir |
-| Teknik altyapı | Güncel ve yerli bir yazılım vardır; kurum sistemleriyle entegrasyon ve araç takibi kısmidir |
-| Operasyonel verimlilik | Personele ulaşan her 10 çağrıdan yaklaşık 4'ü asılsızdır; ekip çıkış süresi ortalaması 86,98 saniyedir |
-| Kullanıcı deneyimi | Panik, şive ve adresin tekrar sorulması personeli ve arayanı zorlar |
-| Veri yönetimi | Kayıt süreleri yönetmelikle belirlenmiştir; etiketli çağrı verisi kamuya açık değildir |
-| Güvenlik | Kişisel verilerin gizliliği yönetmelikle güvence altındadır; ayrıntılı denetim bilgisi kamuya açık değildir |
+| İşlevsellik | Çağrının türünü belirleyen bir hesap adımı yoktur; bu iş tamamen personeldedir |
+| Teknik altyapı | Yazılım günceldir; ancak metni otomatik işleyen bir hesap birimi bulunmamaktadır |
+| Operasyonel verimlilik | İşlem kapasitesi personel sayısıyla sınırlıdır; yoğun anlarda makine tarafında artırılabilecek bir kapasite yoktur |
+| Kullanıcı deneyimi | Çağrının türünü anlamak, konuşma koşullarına göre değişen ve ölçülemeyen bir süre alır |
+| Veri yönetimi | Sınıflandırıcı eğitmeye yetecek etiketli veri kamuya açık değildir; bu nedenle kurgusal veri üretilmiştir |
+| Güvenlik | Verinin işlendiği donanım ve denetim süreçleri hakkında kamuya açık bilgi yoktur |
 
-Bu değerlendirme, mevcut sistemin altyapı açısından yeterli olduğunu, ancak önceliklendirme ve asılsız çağrı yönetiminde karar desteğine ihtiyaç duyduğunu göstermektedir.
+Bu değerlendirmeye göre mevcut sistemde çağrıyı otomatik anlayan bir hesap birimi yoktur; BOM bu birimin hangi mimaride en verimli çalışacağını ölçerek bu eksikliği hedefler.
 
 **2.4.4. ALTERNATİF ÇÖZÜM SENARYOLARI VE PROJE YÖNTEMLERİNİN DEĞERLENDİRMESİ**
 
@@ -937,23 +951,23 @@ Bu değerlendirme, mevcut sistemin altyapı açısından yeterli olduğunu, anca
 
 | Alternatif | Güçlü yönleri | Zayıf yönleri |
 | --- | --- | --- |
-| A – Mevcut sistemin sürdürülmesi | Ek maliyet ve geçiş riski yoktur | Tespit edilen sorunlar devam eder |
-| B – Yalnızca anahtar kelimeyle puanlama | Basit, hızlı ve açıklanabilir | Listede olmayan ifadelerin anlamını kaçırır; şiveye ve yazım hatasına duyarlıdır |
-| C – Tamamen LLM ile sınıflandırma (bulutta) | Metni güçlü şekilde anlar | Yavaş ve pahalıdır; kararın açıklanması zordur; veri kurum dışına çıkar; hatalı çıktı (halüsinasyon) riski vardır |
-| D – Önerilen hibrit sistem (anlam + kelime, karar desteği) | İki bağımsız kanal; açıklanabilir puan; tüm modeller yereldir; biri çökerse diğeri devam eder | Daha karmaşıktır; etiketli test verisi gerektirir |
+| A – Hesap biriminin olmaması (mevcut durum) | Ek donanım ve geliştirme gerekmez | Çağrının türünü anlamak tamamen insana kalır; yoğun anlarda kapasite artırılamaz |
+| B – Yalnızca RISC komutlarıyla hesap | Basit donanım; pipeline'a çok uygun | Çarp-topla işlemi çok sayıda komut gerektirir (~22.600 çevrim, varsayımsal) |
+| C – Karmaşık komutlu CISC mimari | Az komutla aynı iş yapılır (~7.300 çevrim, varsayımsal) | Komutlar çok çevrimlidir; donanım karmaşıktır, pipeline'a uyumu zayıftır |
+| D – Önerilen hibrit mimari (RISC + çarp-topla özel komutu) | En az çevrim (~3.900, varsayımsal); RISC'in sadeliği korunur; pipeline'a uyumludur | Özel komut için donanım ve assembler desteği gerekir; programın bu komutu kullanacak şekilde yazılması gerekir |
 
 **Karşılaştırma kriterleri**
 
 | Kriter | A | B | C | D |
 | --- | --- | --- | --- | --- |
-| Anlam doğruluğu | Düşük | Orta | Yüksek | Yüksek |
-| Açıklanabilirlik | — | Yüksek | Düşük | Yüksek |
-| Hız | — | Yüksek | Düşük | Yüksek |
-| Veri gizliliği | Yüksek | Yüksek | Düşük | Yüksek (yerel modeller) |
-| Maliyet | Yok | Düşük | Yüksek | Düşük |
-| Arızaya dayanıklılık | — | Orta | Düşük | Yüksek |
+| Çağrı başına çevrim (tahmin) | — | Yüksek | Orta | Düşük |
+| Donanım karmaşıklığı | — | Düşük | Yüksek | Orta |
+| Pipeline uyumu | — | Yüksek | Düşük | Yüksek |
+| Programlama kolaylığı | — | Yüksek | Orta | Orta |
+| Enerji (az çevrim = az enerji) | — | Yüksek tüketim | Orta | Düşük tüketim |
+| Afet yüküne dayanıklılık | Düşük | Orta | Orta | Yüksek |
 
-D alternatifi tüm kriterlerde orta ya da yüksek değer aldığı için seçilmiştir. Bu sistem D alternatifinin anlam kanalını sağlar; kelime kanalı VY sistemindedir. Proje yöntemlerinin karşılaştırılması 2.3'te verilmiştir.
+D alternatifi, en az çevrimle çalışırken RISC'in sade ve pipeline'a uygun yapısını koruduğu için seçilmiştir. B ve C, ölçüm sırasında karşılaştırma için simülatörde ayrıca çalıştırılır. Proje yöntemlerinin karşılaştırılması 2.3'te verilmiştir.
 
 **2.4.5. YÖNTEMLERİN KARŞILAŞTIRILMASI**
 
@@ -967,9 +981,9 @@ D alternatifi tüm kriterlerde orta ya da yüksek değer aldığı için seçilm
 
 **2.4.6. MALİYET VE ZAMAN ANALİZLERİNİN DEĞERLENDİRİLMESİ**
 
-- **Maliyet analizi:** Prototipin doğrudan ve dolaylı maliyeti 0 TL'dir; tek gerçek maliyet 1 kişi × 15 günlük emeğidir (bkz. 1.1.2.5 ve 1.1.5.1).
-- **Zaman analizi:** 15 günlük plan sıralı bir kritik yola sahiptir ve yedek gün içermez (bkz. 1.1.2.8).
-- **Değerlendirme:** Bütçe hedefi karşılanmaktadır. Takvim risklidir; ancak önce MVP'nin (veri hattı ve Python referansı) kurulması ve isteğe bağlı işlerin (forwarding, perceptron tahminci, CISC kipi, cache) ertelenebilmesi sayesinde uygulanabilir kabul edilmiştir.
+- **Maliyet analizi:** Donanım fiziksel olarak üretilmediğinden prototipin maliyeti 0 TL'dir; tek gerçek maliyet simülatörün geliştirilmesine harcanan emektir (bkz. 1.1.2.5 ve 1.1.5.1).
+- **Zaman analizi:** Simülatörün katmanları birbirine bağlı olduğundan kritik yol sıralıdır; en uzun ve en riskli kısım pipeline'dır (bkz. 1.1.2.8).
+- **Değerlendirme:** Bütçe hedefi karşılanmaktadır. Takvim risklidir; ancak önce MVP'nin (veri hattı, Python referansı, sınıflandırıcı ve servis) kurulması ve isteğe bağlı işlerin (forwarding, perceptron tahminci, CISC kipi, cache) ertelenebilmesi sayesinde uygulanabilir kabul edilmiştir.
 
 **2.4.7. RİSKLERİN, FIRSATLARIN VE ETKİLERİN KARŞILAŞTIRMALI DEĞERLENDİRMESİ**
 
@@ -978,11 +992,11 @@ D alternatifi tüm kriterlerde orta ya da yüksek değer aldığı için seçilm
 | Riskler | Olayın anlaşılması kişiye bağlı kalır | Yanlış olay türü, yapay zekâ arızası (önlemleri 1.6'da) |
 | Fırsatlar | — | Daha hızlı anlama; yapay zekâ hesapları için özelleşmiş donanım tasarımı deneyimi |
 | İnsan faktörü | Alışılmış düzen korunur | Personel için görünen değişiklik yalnızca anlam puanıdır |
-| Çevre ve sürdürülebilirlik | — | Daha az çevrimle daha az enerji; gerçek kullanımda ekran kartlı sunucunun enerji tüketimi eklenir |
+| Çevre ve sürdürülebilirlik | — | Daha az çevrimle daha az enerji (varsayımsal); gerçek kullanımda ekran kartlı sunucunun enerji tüketimi eklenir |
 
 **2.4.8. DOĞRULAMA METODOLOJİSİ VE KABUL KRİTERLERİNİN TANIMLANMASI**
 
-**Başarı kriterleri:** 1.5'te tanımlanan kalite ve performans kriterleri kabul kriteri olarak kullanılır.
+**Başarı kriterleri:** Simülatörün Python referansıyla aynı sonucu vermesi ve 1.5'teki çevrim ve doğruluk hedefleri kabul ölçütüdür.
 
 **Gereksinimlerin izlenebilirliği**
 
@@ -1002,13 +1016,13 @@ D alternatifi tüm kriterlerde orta ya da yüksek değer aldığı için seçilm
 - **Kullanıcı kabul testi:** Demo senaryoları uçtan uca çalıştırılır.
 - **Entegrasyon doğrulaması:** Bir çağrının VY'den gelip olay türüyle geri dönmesine kadar tüm yolu izlenir.
 
-**Yol haritası:** MVP (veri hattı + Python referansı) → assembler ve tek çevrimli işlemci → pipeline → özel komut ve CISC → tahminci → AI-3 → ölçümler → rapor ve teslim.
+**Yol haritası:** MVP (veri hattı, Python referansı, sınıflandırıcı eğitimi, servis) → assembler ve tek çevrimli işlemci → pipeline → sınıflandırıcı programı (servis simülatöre geçer) → özel komut ve CISC → tahminci → AI-3 → ölçümler → rapor ve teslim.
 
 **2.4.9. YÖNETİCİLERİN ONAYI**
 
-- **Sunum hazırlığı:** Analiz bulguları, seçilen çözüm (D alternatifi), yöntem, maliyet ve zaman planı bir sunum hâline getirilir; sunuma canlı demo eklenir.
-- **Sunum ve tartışma:** Onay mercii (bkz. 2.2.2) sunumu değerlendirir; sorular ve itirazlar kayıt altına alınır.
-- **Onay veya revizyon:** Revizyon talepleri bu belgeye işlenir ve ilgili bölümler güncellenir; onay alındıktan sonra tasarım aşamasına geçilir.
+- **Sunum hazırlığı:** Mimari karşılaştırma sonuçları, seçilen hibrit mimari (D alternatifi), yöntem ve takvim sunuma dönüştürülür; bir çağrının işlemcideki yolculuğu canlı gösterilir.
+- **Sunum ve tartışma:** Onay mercii (bkz. 2.2.2) özellikle mimari seçimleri ve ölçüm yöntemini değerlendirir; sorular kaydedilir.
+- **Onay veya revizyon:** İstenen değişiklikler (ör. özel komutun tanımı) belgeye işlenir; onaydan sonra kodlamaya geçilir.
 
 **2.4.10. KARAR SÜRECİ**
 
@@ -1018,7 +1032,7 @@ D alternatifi tüm kriterlerde orta ya da yüksek değer aldığı için seçilm
 
 - Mevcut 112 sisteminde olayın ne olduğunun anlaşılması tamamen personele bağlıdır; kamuya açık kaynaklarda metinden olay türü çıkaran bir sistem bulunmamaktadır.
 - Panik, şive ve asılsız çağrılar anlamayı zorlaştırmakta; afet anlarında çağrı sayısı katlanmaktadır.
-- Proje teknik, ekonomik, yasal ve etik açıdan uygulanabilirdir; takvim ise risklidir.
+- Proje teknik ve ekonomik açıdan uygulanabilirdir; en büyük risk simülatörün 15 güne sığmasıdır.
 
 **Nihai karar ve gerekçesi**
 
@@ -1036,15 +1050,33 @@ Bir sonraki aşama tasarımdır: komut seti, özel komutun tanımı, bellek yap�
 
 **2.5.  YENİ PROJE PLANLAMA**
 
+Çözümleme tamamlandıktan sonra BOM'un ayrıntılı planı, çözümleme sırasında alınan kararlar ışığında güncellenmiştir.
+
 **2.5.1.1.  PLANLAMA RAPORLARININ HAZIRLANMASI**
 
-Yöneticilerden onay alındıktan ve temel çözüm yönü belirlendikten sonra, projenin detaylı planlamasına geçilir. Ancak bu planlamanın hemen öncesinde, çözümleme aşamasında elde edilen derinlemesine bilgiler ışığında fizibilite çalışmaları bir kez daha gözden geçirilir ve detaylandırılır. Bu, seçilecek çözüm yolunun ve dolayısıyla proje planının sağlam temellere oturtulmasını sağlar.
+Çözümleme sırasında alınan ve planı değiştiren kararlar:
+
+| Karar | Planlamaya etkisi |
+| --- | --- |
+| Önce işlevsel BOM, sonra simülatör | Python referansı, sınıflandırıcı eğitimi ve servis 7–8. günlere alındı; simülatör 9. günden itibaren bu çalışan sürümün üzerine kurulur |
+| Karar veren model olarak kendi sınıflandırıcımız (AI-6) | En yakın örnek yöntemi yalnızca karşılaştırma tabanı olarak kaldı (%76,2) |
+| "Asılsız" sınıfının anlam puanı 0 | VY tarafında çelişki uyarısının zorunlu olması sözleşmeye not olarak eklendi |
+| Öğrenme biçimi: teori kısa, kod açıklamalı | Teori günleri ilgili kodun yazılmasıyla iç içe yürütülür |
+| Python ile devam, C yalnızca ölçüm sonrası | Simülatörün hızı ölçülür; yetersizse yalnızca çekirdeği C ile yeniden yazılır |
 
 2.5.1.2.  **FİZİBİLİTE**
 
-Çözümleme aşamasında, kurumun mevcut işleyişi, sorun alanları, ihtiyaçları ve hedefleri detaylı bir şekilde analiz edilir. Bu analizler sonucunda ortaya çıkan bilgiler, fizibilite çalışmalarının daha keskin ve odaklı yapılmasını sağlar. Artık genel bir "proje yapılabilir mi?" sorusundan ziyade, "Belirlenen bu ihtiyaçları karşılayacak ve analiz edilen sorunları çözecek potansiyel çözümler ne kadar uygulanabilir ve mantıklıdır?" sorusuna yanıt aranır.
+Fizibilite çalışması (1.1.2) çözümleme bulgularıyla yeniden gözden geçirilmiştir:
 
-Kurumsal ve kültürel fizibilite, teknolojik fizibilite, yasal fizibilite, finansal fizibilite, zamansal fizibilite, çevresel fizibilite, Pazar (market) fizibilitesi bu bölümde yapılır.
+| Fizibilite | Çözümleme sonrası durum |
+| --- | --- |
+| Teknolojik | Değişmedi. bge-m3 işlemcide çalışıyor (97 ms); ekran kartı desteği ve Ollama henüz kurulmadı |
+| Zamansal | Takvim yeniden sıralandı (2.5.1.1); 15 gün ve yedek gün olmaması riski sürüyor |
+| Finansal | Değişmedi; maliyet 0 TL |
+| Yasal | Değişmedi; servis metni saklamaz, yalnızca kurgusal veri |
+| Kurumsal ve kültürel | BOM personele görünmediği için kurum kültürüne etkisi VY üzerinden olur |
+| Çevresel | Değişmedi; enerji ölçülmez, kazanç çevrim sayısıyla gösterilir |
+| Pazar | Değişmedi; ticari hedef yok |
 
 3. **TASARIM**
 
@@ -1054,53 +1086,128 @@ Kurumsal ve kültürel fizibilite, teknolojik fizibilite, yasal fizibilite, fina
 
    **3.1.1.1. PROJE EKİBİNİN ATANMASI**
 
-Bu bölümde proje yönetimi takımı, proje yöneticisi atanması gibi tüm görevlerin dağılımı yapılır.
+| Görev | Sorumlu |
+| --- | --- |
+| Proje yönetimi, takvim ve risk takibi | Proje sahibi |
+| Mimari tasarım (komut seti, özel komut, bellek yapısı) | Proje sahibi; danışman: BOM ders hocası |
+| Simülatör, assembler ve servis kodu | Proje sahibi; kod yazımında yapay zekâ destekli araç kullanılır, her satırı proje sahibi inceler |
+| Sınıflandırıcı eğitimi ve ölçümler | Proje sahibi |
+| Notlar ve karar kaydı | Proje sahibi (Notion) |
 
 **3.1.1.2.  ZAMAN PLANLAMASI**
 
-Bu bölümde proje faz planlaması yani proje yaşam döngüsü aşamaları uygulanır.
+Geliştirme 11 adıma bölünmüştür. Her adım teori → kod → inceleme döngüsüyle yürür ve testleri geçmeden bir sonrakine geçilmez.
+
+| Adım | İş | Takvim günü | Test |
+| --- | --- | --- | --- |
+| 1 | Sayılar ve Python referans sınıflandırıcı | 7 | Referans testleri (16 Aralık'ta yazıldı, 16 testin tamamı geçti) |
+| 2 | Sınıflandırıcı eğitimi (AI-6) | 7 | T6, T7, T8 |
+| 3 | Servis (işlevsel BOM biter) | 8 | T13 |
+| 4 | Komut seti ve assembler | 9 | T2 |
+| 5 | Tek çevrimli işlemci | 10 | T1 |
+| 6 | 5 aşamalı boru hattı | 11 | T3 |
+| 7 | Sınıflandırıcının assembly programı (servis simülatöre geçer) | 12 | T4 |
+| 8 | Dallanma tahmini (AI-4) | 13 | T9 |
+| 9 | Hibrit ve CISC komutları | 12 | T10 |
+| 10 | AI-3 ile assembly üretimi | 13 | T5 |
+| 11 | Benchmark ve rapor | 14–15 | T11, T12 |
 
 **3.1.1.3.  UYGULAMANIN GERÇEKLEŞTİRİLMESİ**
 
-Yazılımın tasarımdan gerçeğe dönüştüğü bu aşama, detaylı planlama ve sürekli kalite kontrol gerektirir. Burada odak noktamız, yazılımın kodlanması, entegrasyonu ve son kullanıcıya hazır hale getirilmesi süreçleridir.
+**Modüller**
 
-Detaylı tasarım ve modül geliştirme, kodlama standartları ve en iyi uygulamalar, dağıtım ve kurulum bu aşamada gerçekleştirilir.
+| Modül | Dosya | Görevi |
+| --- | --- | --- |
+| Sayılar | `src/bom_calisma/sayilar.py` | 32-bit taşma, bayt okuma/yazma, 8-bit nicemleme, çarp-topla |
+| Referans | `src/bom_calisma/referans.py` | Sınıflandırmanın tam sayılarla Python'daki karşılığı; simülatörün ölçüsü ve yedeği |
+| Eğitim | `model/egit.py` | AI-6'nın eğitimi ve 8-bit ağırlık dosyası |
+| Servis | `servis/` | 127.0.0.1:8100 üzerinde `/siniflandir`; sözleşme `servis/sozlesme.json` |
+| Assembler | `assembler.py` | Assembly metni → 32 bitlik makine kodu (`isa/komut_seti.json`) |
+| Simülatör | `simulator/` | Yazmaçlar, bellek, tek çevrim ve 5 aşamalı boru hattı, tahminci, iz dosyası |
+| Programlar | `program/` | Sınıflandırıcının RISC, hibrit ve CISC sürümleri |
+| AI-3 | `ai3/` | LLM'e verilen istem ve üretilen programın doğrulanması |
+| Görüntüleyici | Web sayfası | Simülatörün iz dosyasını aşama aşama oynatır |
+
+**Kodlama kuralları**
+
+- Değişken ve fonksiyon adları Türkçedir; her dosyanın başında ne işe yaradığı ve kimin kullandığı yazılır.
+- Her modülün `tests/` altında bir test dosyası vardır; testler geçmeden değişiklik kaydedilmez.
+- Sabit sayılar (bellek adresleri, tablo boyları) koda değil JSON ayar dosyalarına yazılır.
+- Gizli bilgiler yalnızca `.env` dosyasındadır; depoya `.env.example` eklenir.
+
+**Kurulum:** `uv sync` ile bağımlılıklar kurulur; hazırlık bir kez `uv run hazirlik/vektor_hazirla.py` ile yapılır; servis `uv run` ile başlatılır. Adımlar README'de yer alır.
 
 **3.1.1.4. TEST VE UYGUNLUK KONTROLLERİ**
 
-Yazılımın kalitesini, güvenilirliğini ve gereksinimlere uygunluğunu garanti altına almak için kapsamlı test ve uygunluk kontrolleri yapılır. Bu süreç, farklı seviyelerde ve amaçlarla gerçekleştirilen testleri içerir. Test süreçleri ve uygunluk kontrolleri bu aşamada yapılır.
+| Test | Neyi doğrular | Ölçüt |
+| --- | --- | --- |
+| T1 | Her komutun simülatördeki sonucu | Elle hesaplanan sonuçla aynı |
+| T2 | Assembler çıktısı | RARS'ın ürettiği makine koduyla birebir aynı |
+| T3 | Boru hattı gecikmeleri (stall, forwarding) | Beklenen çevrim sayısı |
+| T4 | Simülatör ile Python referansı | Aynı girdide 18 skorun tamamı aynı |
+| T5 | AI-3'ün yazdığı program | Elle yazılan programla aynı sonuç |
+| T6 | Sınıflandırıcı doğruluğu (test bölümü) | ≥ %80 |
+| T7 | Kaçırılan kritik çağrı | 0 |
+| T8 | 64 / 128 / 256 boyut karşılaştırması | Raporlanır |
+| T9 | Perceptron ve 2-bit tahmin isabeti | Raporlanır |
+| T10 | RISC / CISC / hibrit çevrim sayısı | Hibrit ≥ 3 kat kazanç |
+| T11 | Normal gün (1000 çağrı) | Hatasız |
+| T12 | Afet (10 bin çağrı) | Hatasız; saniyedeki çağrı raporlanır |
+| T13 | Servis ve sözleşme | Doğru biçim; bozuk girdide sabit hata |
+
+Test ayarları `testler/benchmark.json` dosyasındadır. Rastgelelik içeren bütün testler 112 tohumuyla çalışır, böylece sonuçlar tekrar üretilebilir.
 
 4. **GERÇEKLEŞTİRME AŞAMASI**
 
-Gerçekleştirme, sistem geliştirme yaşam döngüsünün (SDLC) kritik aşamalarından biridir ve yeni sistemin operasyonel hale getirilmesi sürecini kapsar. Bu aşama, geliştirilen sistemin test edilmesi, onaylanması ve üretime alınması süreçlerini içerir.
+BOM için gerçekleştirme, çalışan servisin VY'ye bağlanması ve simülatörün canlı demoya hazır hâle getirilmesidir. Gerçek bir 112 merkezine kurulum yapılmaz.
 
 **4.0. SİSTEM GERÇEKLEŞTİRME**
 
 **4.1.  SONUÇLANDIRMA**
 
-Sonuçlandırma süreci, sistem geliştirme projelerinin son aşamasında yapılan kritik faaliyetleri kapsar. Bu süreç, sistemin tam olarak hazır olduğunu garantileyen kapsamlı bir değerlendirme ve onay sürecidir
+Teslimden önce aşağıdaki liste tamamlanmış olmalıdır:
+
+- T1–T13 testleri çalıştırılmış ve sonuçları rapora işlenmiştir.
+- Servis, VY'nin gönderdiği çağrıya sözleşmeye uygun cevap vermektedir.
+- Simülatör en az bir çağrıyı baştan sona işleyip görüntüleyicide oynatabilmektedir.
+- RISC, CISC ve hibrit karşılaştırma tablosu hazırdır.
+- README, kurulum adımları ve sistem analizi belgesi güncel hâldedir.
 
 **4.1.1. ESKİ SİSTEMDEN YENİ SİSTEME GEÇİŞ**
 
-Sistem geçişi, organizasyonlar için en kritik ve riskli süreçlerden biridir. Hayatımızın her alanında yapacak olduğumuz değişiklikler küçük dahi olsalar bizi korkuturlar prensibine paralel olarak, sistem geçişleri de dikkatli planlanması gereken süreçlerdir.
+BOM'da iki geçiş yapılır:
+
+1. **VY'nin sahte BOM'dan gerçek BOM'a geçişi (8. gün):** VY, ilk günlerde sözleşmeye göre sabit cevap veren sahte bir servisle çalışır. Gerçek servis hazır olunca yalnızca adres değişir; sözleşme aynı kaldığı için VY'de kod değişmez.
+2. **Servisin Python referansından simülatöre geçişi (12. gün):** Simülatör T4 testini geçtikten sonra servis hesabı simülatöre yaptırır. Referans silinmez; simülatör hata verirse yedek olarak devreye girer.
+
+Her iki geçişte de eski yol bir süre yedek olarak açık tutulur; bu, kademeli ve geri alınabilir bir geçiştir.
 
 **4.1.2. UYGUNLUK TESTLERİ**
 
-Uygunluk testleri, sistemin belirlenen gereksinimleri karşılayıp karşılamadığını doğrulayan kritik süreçlerdir. Bu testler, sistem testleri ve kabul testleri olmak üzere iki ana kategoride gerçekleştirilir.
+- **Sistem testleri:** T1–T13 (bkz. 3.1.1.4). Teknik doğruluğu ve performansı ölçer.
+- **Kabul testleri:** Demo senaryoları uçtan uca çalıştırılır: tek bir çağrının boru hattında izlenmesi, aynı çağrının üç mimaride karşılaştırılması, normal gün ve afet benchmark'ları, servisin kapatılıp VY'nin yedek yola geçmesi.
+- Sonuçlar 1.5'teki kriterlerle karşılaştırılır.
 
 **4.1.3. ONAY**
 
-Onay süreci, sistem gerçekleştirme aşamasının son adımıdır ve sistemin üretime geçmesi için gerekli tüm onayların alınmasını kapsar.
+Onay, ders kapsamındaki canlı demo ve sunumla alınır. Onay için 1.5'teki kalite ve performans kriterlerinin sağlandığı, sağlanamayanların da nedeniyle birlikte raporlandığı gösterilir.
 
 5. **İZLEME VE DEĞERLENDİRME**
 
    **5.1. İZLEME**
 
-İzleme, bir sistemin, uygulamanın veya altyapının sürekli olarak performansını, durumunu ve davranışını gözlemleme sürecidir. Amacı, potansiyel sorunları proaktif olarak tespit etmek, anormallikleri belirlemek ve sistemin sağlığı hakkında gerçek zamanlı, eyleme geçirilebilir bilgi sağlamaktır. Bu, sistemin mevcut durumu hakkında sürekli bir farkındalık yaratır ve olası aksaklıkların önceden belirlenmesine olanak tanır.
+BOM'da izlenen veriler:
+
+| Ne izlenir | Nereden |
+| --- | --- |
+| Her çağrının çevrim sayısı, hangi mimaride ve kim tarafından (simülatör ya da referans) hesaplandığı | Servis cevabı |
+| Komutların aşama aşama akışı, stall ve yanlış tahminler | Simülatörün iz dosyası |
+| Doğruluk, kaçırılan kritik çağrı, CPI ve tahmin isabeti | Benchmark kayıtları (tarih ve mimari kipiyle) |
+| Kullanılan modelin sürümü | Parmak izi (`vektor_bilgi.json`) |
 
 **5.2. DEĞERLENDİRME**
 
-Değerlendirme, izleme verilerini analiz ederek, belirlenen hedeflere ne kadar ulaşıldığını, sistemlerin veya süreçlerin ne kadar etkin çalıştığını, beklenen faydaların sağlanıp sağlanmadığını ve iyileştirme alanlarını belirleme sürecidir. İzlemeden elde edilen ham verilerle daha derinlemesine bir analiz, yorumlama ve yargılama yapılır. Bu süreç, stratejik kararlar almak için temel oluşturur.
+İzleme verileri 1.5'teki hedeflerle karşılaştırılır: doğruluk ≥ %80, kaçırılan kritik çağrı 0, hibrit mimaride ≤ 10 bin çevrim ve ≥ 3 kat kazanç. Sonuçlar rapordaki karşılaştırma tablolarına ve grafiklerine dönüştürülür; hedefe ulaşılamayan maddeler nedeniyle birlikte yazılır.
 
 6. **BAKIM AŞAMASI**
 
@@ -1108,233 +1215,233 @@ Değerlendirme, izleme verilerini analiz ederek, belirlenen hedeflere ne kadar u
 
    **6.1.1. SİSTEM BAŞARIM ÖLÇÜTLERİNİN SÜREKLİ İZLENMESİ**
 
-Yanıt süresi, işlemci ve bellek kullanımının dakika dakika takip edilmesi, anlık veri toplama sistemlerinin kurulması
+Servisin cevap süresi ve çağrı başına çevrim sayısı her çalıştırmada kaydedilir. Prototipte bu izleme sürekli değil, benchmark çalıştırıldığında yapılır.
 
 **6.1.2. KULLANICI DENEYİMİ ÖLÇÜTLERİNİN TAKİBİ**
 
-Sayfa yükleme sürelerinin, hata oranlarının ve kullanıcı memnuniyet anketlerinin düzenli analizi
+BOM'un doğrudan kullanıcısı VY sistemidir. Kullanıcı deneyimi ölçütü olarak servisin zaman sınırını (2 sn) aşıp aşmadığı ve hata cevaplarının oranı izlenir.
 
 **6.1.3. SİSTEM KAYNAKLARININ KULLANIM ÇÖZÜMLEMESİ**
 
-Donanım kaynaklarının ne kadar verimli kullanıldığının hesaplanması, gereksiz kaynak tüketiminin tespit edilmesi
+bge-m3'ün bellek kullanımı, simülatörün saniyede işlediği çevrim sayısı ve ağırlık dosyasının boyutu (2.304 bayt) ölçülür.
 
 **6.1.4. BAŞARIM EĞİLİMLERİNİN ÇÖZÜMLENMESİ**
 
-Geçmiş verilerle karşılaştırma yaparak sistem performansındaki değişimlerin grafiksel olarak takip edilmesi
+Her benchmark sonucu tarihle saklandığı için mimari ya da model değiştiğinde çevrim sayısının ve doğruluğun nasıl değiştiği grafikle izlenebilir.
 
 **6.1.5. DARBOĞAZ NOKTALARININ TESPİTİ**
 
-Sistemde yavaşlamaya neden olan kritik noktaların belirlenmesi ve öncelik sırasına göre listelenmesi
+Darboğaz adayları: bge-m3'ün işlemcide çalışması (97 ms) ve Python simülatörünün hızı. Simülatör yetersiz kalırsa yalnızca çekirdeği C ile yazılır (bkz. 2.5.1.1).
 
 **6.1.6. HİZMET SEVİYESİ ANLAŞMASI UYUMLULUĞU KONTROLÜ**
 
-Müşterilerle yapılan performans sözleşmelerinin karşılanıp karşılanmadığının kontrolü**	**
+Bir hizmet seviyesi anlaşması yoktur. Bunun karşılığı VY ile yapılan sözleşmedir: servis 2 saniye içinde, sabit biçimde cevap vermelidir. Uyum T13 testiyle kontrol edilir.
 
 **6.2. HATA TESPİTİ VE DÜZELTME**
 
 **6.2.1. SİSTEM GÜNLÜKLERİNİN DÜZENLİ İNCELENMESİ**
 
-Hata kayıtlarının günlük olarak gözden geçirilmesi, anormal durumların belirlenmesi
+Servis hata cevaplarını (boş metin, çok uzun metin, model yok, iç hata) kodlarıyla kaydeder; bu kayıtlar her test turundan sonra gözden geçirilir.
 
 **6.2.2. HATA RAPORLARININ ÇÖZÜMLENMESİ**
 
-Kullanıcılardan gelen hata bildirimlerinin kategorilere ayrılması ve önem derecesine göre sıralanması
+Hatalar üç gruba ayrılır: yanlış sonuç (simülatör referansla uyuşmuyor), çökme ve yavaşlık. Yanlış sonuç her zaman en önce ele alınır.
 
 **6.2.3. KRİTİK HATALARIN ACİL MÜDAHALE İLE ÇÖZÜLMESİ**
 
-Sistemi durduran veya güvenlik açığı oluşturan hataların 24 saat içinde giderilmesi
+Simülatörün referanstan farklı sonuç vermesi kritik hatadır; düzeltilene kadar servis referans yoluyla çalışır ve simülatör devre dışı bırakılır.
 
 **6.2.4. KÜÇÜK HATALARIN PLANLI BAKIM DÖNEMLERİNDE GİDERİLMESİ**
 
-Sistemin çalışmasını engelmeyen hataların haftalık bakım pencerelerinde çözülmesi
+Görüntüleyicideki görsel sorunlar gibi sonucu etkilemeyen hatalar, ilgili adımın sonunda topluca düzeltilir.
 
 **6.2.5. KÖK NEDEN ÇÖZÜMLEMESİNİN YAPILMASI**
 
-Hatanın gerçek nedeninin bulunması için detaylı araştırma yapılması, benzer hataların önlenmesi
+Simülatör hatalarında kök neden, iz dosyasında referansla ilk ayrışan komut bulunarak aranır.
 
 **6.2.6. HATA TEKRARINI ÖNLEYİCİ TEDBİRLERİN ALINMASI**
 
-Aynı hatanın tekrar oluşmaması için sistem yapılandırması ve kod değişiklikleri yapılması
+Bulunan her hata için o hatayı yakalayan yeni bir test eklenir; aynı hata bir daha sessizce geçemez.
 
 **6.2.7. HATA TAKİP SİSTEMLERİNİN KULLANILMASI**
 
-Her hatanın kayıt altına alınması, çözüm sürecinin takip edilmesi ve raporlama yapılması
+Hatalar ve çözümleri proje notlarına (Notion) ve git kayıt mesajlarına yazılır.
 
 **6.3. VERİ YEDEKLEME VE GÜVENLİK**
 
 **6.3.1. OTOMATİK YEDEKLEME SİSTEMLERİNİN KONTROLÜ**
 
-Günlük, haftalık ve aylık yedekleme işlemlerinin başarıyla çalışıp çalışmadığının kontrolü
+Kod ve ayar dosyaları her adımda git ile kaydedilir ve GitHub'a gönderilir. Ham vektör önbelleği depoya eklenmez; gerektiğinde hazırlık betiğiyle yeniden üretilir.
 
 **6.3.2. YEDEKLEME STRATEJİLERİNİN TEST EDİLMESİ**
 
-Yedeklenen verilerin gerçekten geri yüklenebilir olup olmadığının düzenli test edilmesi
+Yedeklemenin işe yaradığı, depo boş bir klasöre indirilip kurulum adımlarıyla çalıştırılarak denenir.
 
 **6.3.3. VERİ GERİ YÜKLEME TESTLERİNİN YAPILMASI**
 
-Farklı senaryolar için veri kurtarma işlemlerinin denenmesi ve sürelerin ölçülmesi
+Hazırlık betiği silinen önbelleği ve PCA dosyasını yeniden üretebilmelidir; bu, parmak izinin aynı çıkmasıyla doğrulanır.
 
 **6.3.4. GÜVENLİK AÇIKLARININ TARANMASI**
 
-Sistem zafiyetlerinin otomatik araçlarla tespit edilmesi, güvenlik boşluklarının kapatılması
+Servis dışarıya kapalıdır (127.0.0.1). Bağımlılıklar `uv` kilit dosyasıyla sabitlenir; bilinen açıklar için bağımlılık listesi teslim öncesi gözden geçirilir.
 
 **6.3.5. SIZMA TESTLERİNİN GERÇEKLEŞTİRİLMESİ**
 
-Sistemin dışarıdan saldırılara karşı dayanıklılığının test edilmesi
+Sızma testi yerine servise bozuk, çok uzun ve içinde talimat bulunan metinler gönderilerek dayanıklılığı denenir (T13).
 
 **6.3.6. ERİŞİM KONTROLLERİNİN GÖZDEN GEÇİRİLMESİ**
 
-Kullanıcı yetkilerinin gözden geçirilmesi, gereksiz yetkilerin kaldırılması
+Servisin kimlik doğrulaması yoktur, çünkü yalnızca aynı bilgisayardan erişilebilir. Kullanıcı ve yetki yönetimi VY'nin sorumluluğundadır.
 
 **6.3.7. GÜVENLİK YAMALARININ UYGULANMASI**
 
-İşletim sistemi ve yazılım güncellemelerinin zamanında yapılması
+Python ve kütüphane güncellemeleri kilit dosyası üzerinden kontrollü yapılır; güncellemeden sonra bütün testler yeniden çalıştırılır.
 
 **6.3.8. ŞİFRELEME PROTOKOLLERİNİN GÜNCELLENMESİ**
 
-Veri koruma yöntemlerinin en güncel standartlara uygun hale getirilmesi
+Servis aynı bilgisayar içinde çalıştığından ağ şifrelemesi gerekmez. Gerçek kullanımda servis ile VY arasında https kullanılmalıdır.
 
 **6.4. KOD YENİDEN YAPILANDIRMA VE EN İYİLEME**
 
 **6.4.1. KODUN YENİDEN YAPILANDIRILMASI**
 
-Mevcut program kodunun daha anlaşılır ve sürdürülebilir hale getirilmesi
+Her adımın sonunda yazılan kod okunabilirlik açısından gözden geçirilir; tekrar eden kısımlar ortak fonksiyonlara alınır (ör. 32-bit taşma kuralı tek yerde, `sayilar.py`).
 
 **6.4.2. GEREKSİZ KOD PARÇALARININ TEMİZLENMESİ**
 
-Kullanılmayan fonksiyonların, değişkenlerin ve kod bloklarının silinmesi
+Kullanılmayan deneme kodları ve eski en yakın örnek yöntemi yalnızca karşılaştırma için gerekli kadarıyla tutulur.
 
 **6.4.3. ALGORİTMALARIN EN İYİLENMESİ**
 
-Program mantığının daha hızlı çalışacak şekilde yeniden yazılması
+Algoritma iyileştirmesi bu projenin konusudur: aynı sınıflandırma RISC, CISC ve hibrit mimaride yazılıp çevrim sayıları karşılaştırılır; AI-3'ün optimizasyonu da elle yazılan kodla kıyaslanır.
 
 **6.4.4. KOD KALİTESİ ÖLÇÜTLERİNİN İYİLEŞTİRİLMESİ**
 
-Kod okunabilirliği, test edilebilirlik ve bakım kolaylığının artırılması
+Kod kalitesinin ölçütü, her fonksiyonun bir testle doğrulanabilmesi ve her dosyanın başındaki açıklamanın güncel olmasıdır.
 
 **6.4.5. TASARIM KALIPLARININ UYGULANMASI**
 
-Yazılım geliştirme alanında kabul görmüş çözüm yöntemlerinin kodda kullanılması
+Simülatörde her boru hattı aşaması ayrı bir fonksiyon olarak yazılır; mimari kipleri (RISC, CISC, hibrit) aynı arayüzü paylaşır, böylece karşılaştırma aynı koşullarda yapılır.
 
 **6.4.6. KOD KUSURLARININ GİDERİLMESİ**
 
-Kötü programlama alışkanlıklarının tespit edilip düzeltilmesi
+Sabit sayıların koda gömülmesi, testsiz fonksiyon ve sessizce yutulan hata kusur sayılır ve düzeltilir.
 
 **6.4.7. TEKNİK BORCUN AZALTILMASI**
 
-Gelecekte sorun çıkarabilecek geçici çözümlerin kalıcı hale getirilmesi
+Geçici çözümler (ör. AI-6'dan önce kullanılan tür ortalaması modeli) proje notlarında "geçici" olarak işaretlenir ve yerini kalıcı çözüm alınca kaldırılır.
 
 **6.5. VERİ TABANI BAKIMI**
 
 **6.5.1. DİZİNLERİN YENİDEN OLUŞTURULMASI VE EN İYİLENMESİ**
 
-Veri tabanı arama hızını artıran yapıların güncellenmesi ve optimize edilmesi
+BOM veritabanı kullanmaz (bkz. 1.1.2.2). Bunun karşılığı, PCA ve ağırlık dosyalarının veri değişince hazırlık ve eğitim betikleriyle yeniden üretilmesidir.
 
 **6.5.2. VERİ TABANI PARÇALANMASININ GİDERİLMESİ**
 
-Dağınık haldeki veri bloklarının düzenlenmesi, disk kullanımının optimize edilmesi
+Veritabanı olmadığı için parçalanma sorunu yoktur. Ağırlıklar ve vektörler bellekte art arda, satır satır tutulur.
 
 **6.5.3. ESKİ KAYITLARIN ARŞİVLENMESİ**
 
-Aktif olarak kullanılmayan verilerin ayrı bir depolama alanına taşınması
+Eski benchmark sonuçları silinmez, tarihleriyle birlikte ayrı bir klasörde saklanır.
 
 **6.5.4. VERİ BÜTÜNLÜĞÜ KONTROLLERİNİN YAPILMASI**
 
-Verilerin tutarlılığının kontrol edilmesi, bozuk kayıtların tespit edilmesi
+Veri bütünlüğü parmak iziyle kontrol edilir: metinler ya da model değişirse parmak izi değişir ve eski vektörler kullanılmaz.
 
 **6.5.5. VERİ TABANI İSTATİSTİKLERİNİN GÜNCELLENMESİ**
 
-Sorgu planlayıcının doğru kararlar verebilmesi için güncel bilgilerin sağlanması
+Veritabanı istatistiği karşılığı olarak, eğitim verisindeki olay türü dağılımı (`veri/siniflar.json`) her yeniden eğitimde güncellenir.
 
 **6.5.6. SAKLI YORDAMLARIN EN İYİLENMESİ**
 
-Veri tabanında çalışan program parçalarının performansının artırılması
+Saklı yordam yoktur. En yakın karşılığı simülatörde çalışan assembly programıdır; bu programın en iyilenmesi 6.4.3'te ele alınmıştır.
 
 **6.5.7. VERİ TABANI BOYUTUNUN KONTROL EDİLMESİ**
 
-Depolama alanı kullanımının takip edilmesi, gerektiğinde alan genişletme işlemlerinin yapılması
+Diskteki en büyük dosya ham vektör önbelleğidir (~2 MB); boyutu teslim öncesi kontrol edilir.
 
 **6.6. SİSTEM KAYNAKLARININ EN İYİLENMESİ**
 
 **6.6.1. BELLEK SIZINTILARININ TESPİTİ VE DÜZELTİLMESİ**
 
-Programların kullandığı belleği geri vermemesi sorunlarının çözülmesi
+Servis uzun süre çalıştırılarak bellek kullanımının artıp artmadığı izlenir; bge-m3 yalnızca bir kez yüklenir.
 
 **6.6.2. DİSK ALANININ TEMİZLENMESİ**
 
-Gereksiz dosyaların silinmesi, boş alan oluşturmak için temizlik işlemlerinin yapılması
+Benchmark çıktıları ve iz dosyaları belirli bir sayıdan sonra eski olanlardan başlanarak temizlenir.
 
 **6.6.3. GEÇİCİ DOSYALARIN SİLİNMESİ**
 
-Sistem tarafından oluşturulan ve artık ihtiyaç duyulmayan dosyaların kaldırılması
+Önbellek klasörü (`veri/onbellek/`) geçici sayılır; silinse de hazırlık betiği yeniden oluşturur.
 
 **6.6.4. GÜNLÜK DOSYALARININ DÖNDÜRÜLMESİ**
 
-Sürekli büyüyen log dosyalarının belirli boyutlarda tutulması için otomatik arşivleme
+Simülatörün iz dosyası her çalıştırmada üzerine yazılır (`iz/son_calisma.json`), bu nedenle sınırsız büyümez.
 
 **6.6.5. AĞ TRAFİĞİNİN ÇÖZÜMLENMESİ**
 
-&#9;Veri akışının incelenmesi, gereksiz ağ kullanımının tespit edilmesi
+Ağ trafiği yalnızca VY ile servis arasındaki küçük JSON mesajlarından oluşur; bir çağrı yaklaşık birkaç yüz bayttır.
 
 **6.6.6. ÖNBELLEK MEKANİZMALARININ EN İYİLENMESİ**
 
-Sık kullanılan verilerin bellekte tutulması sisteminin iyileştirilmesi
+Ham vektörler parmak izine bağlı bir önbellekte tutulur; metinler değişmedikçe bge-m3 yeniden çalıştırılmaz. Simülatördeki cache modeli isteğe bağlı olarak ölçülür.
 
 **6.6.7. YÜK DENGELEME AYARLARININ GÖZDEN GEÇİRİLMESİ**
 
-&#9;Sistem yükünün sunucular arasında eşit dağılımının sağlanması
+Prototip tek bilgisayarda tek servis olarak çalıştığı için yük dengeleme uygulanmaz. Gerçek kullanımda servis birden fazla kopya olarak çalıştırılabilir, çünkü metin saklamaz ve kopyalar arasında paylaşılan durum yoktur.
 
 **6.7. LİSANS YÖNETİMİ**
 
 **6.7.1. YAZILIM LİSANSLARININ ENVANTERİNİN TUTULMASI**
 
-Kullanılan tüm yazılımların lisans bilgilerinin kayıt altında tutulması
+Kullanılan araçların lisansları 1.7.1.2'deki tabloda tutulur.
 
 **6.7.2. LİSANS YENİLEME TARİHLERİNİN TAKİBİ**
 
-Süre dolacak lisansların önceden tespit edilmesi ve yenileme işlemlerinin planlanması
+Süreli ya da ücretli lisans olmadığı için yenileme takibi gerekmez.
 
 **6.7.3. LİSANS UYUMLULUĞUNUN SAĞLANMASI**
 
-Yasal gerekliliklere uygun olarak yazılım kullanımının denetlenmesi
+RARS yalnızca doğrulama aracı olarak kullanılır ve depoda dağıtılmaz; bge-m3'ün MIT lisans metni korunur.
 
 **6.7.4. KULLANILMAYAN LİSANSLARIN TESPİT EDİLMESİ**
 
-Gereksiz yere ödenen lisans ücretlerinin belirlenmesi ve iptal edilmesi
+Ücretli lisans olmadığından iptal edilecek lisans yoktur.
 
 **6.7.5. LİSANS MALİYETLERİNİN EN İYİLENMESİ**
 
-Daha uygun fiyatlı alternatiflerin araştırılması ve maliyet azaltma çalışmaları
+Maliyet zaten 0 TL'dir; bulut API'si yerine yerel modeller seçilerek kullanım ücreti doğması önlenmiştir.
 
 **6.7.6. AÇIK KAYNAK BİLEŞENLERİN LİSANS KONTROLÜ**
 
-Ücretsiz yazılımların kullanım şartlarına uygunluğun kontrol edilmesi
+AI-3'te kullanılacak kod modelinin lisansı model seçilirken kontrol edilir ve README'ye yazılır.
 
 **6.8. BELGELENDİRME GÜNCELLEME**
 
 **6.8.1. SİSTEM DEĞİŞİKLİKLERİNİN BELGELERE İŞLENMESİ**
 
-Yapılan her değişikliğin teknik dokümanlarda güncellenmesi
+Mimari ya da model değişikliği önce bu belgeye ve proje notlarına, ardından koda işlenir.
 
 **6.8.2. UYGULAMA PROGRAMLAMA ARAYÜZÜ BELGELERİNİN GÜNCELLENMESİ**
 
-Sistem entegrasyonu için gerekli teknik bilgilerin güncel tutulması
+VY ile sözleşme `servis/sozlesme.json` dosyasındadır; değişiklik iki projede birlikte yapılır ve sürüm numarası artırılır.
 
 **6.8.3. KULLANICI KILAVUZLARININ GÖZDEN GEÇİRİLMESİ**
 
-Son kullanıcılar için hazırlanan yardım belgelerinin güncellenmesi
+Kullanıcı kılavuzu yerine görüntüleyicinin kullanımı ve demo adımları README'de anlatılır.
 
 **6.8.4. TEKNİK BELGELENDİRMENİN GÜNCEL TUTULMASI**
 
-Sistem mimarisi, kurulum ve yapılandırma belgelerinin revize edilmesi
+Komut seti (`isa/komut_seti.json`) ve simülatör ayarları (`simulator/ayarlar.json`) teknik belgenin parçasıdır; taslak alanlar karar verildikçe güncellenir.
 
 **6.8.5. SORUN GİDERME REHBERLERİNİN GÜNCELLENMESİ**
 
-Yaygın sorunların çözüm yöntemlerinin dokümanlara eklenmesi
+Sık karşılaşılan sorunlar (model indirilemiyor, ekran kartı görünmüyor, simülatör referansla uyuşmuyor) ve çözümleri README'de bir bölümde toplanır.
 
 **6.8.6. MİMARİ ŞEMALARININ REVİZE EDİLMESİ**
 
-&#9;Sistem bileşenlerinin görsel temsillerinin güncel hale getirilmesi
+BOM akış şeması (`sistem_analizi/diyagramlar/BOM_akisi`) mimari değiştikçe yeniden çizilir.
 
 7. **SÜREÇ YÖNETİMİ VE KOORDİNASYON**
 
@@ -1342,50 +1449,50 @@ Yaygın sorunların çözüm yöntemlerinin dokümanlara eklenmesi
 
    **7.1.1. PAYDAŞ İLETİŞİM MATRİSİ**
 
-Her paydaş grubuna hangi bilgilerin, ne sıklıkla verileceğinin planlanması
+| Paydaş | Verilen bilgi | Sıklık |
+| --- | --- | --- |
+| BOM ders hocası | Mimari kararlar, ölçüm sonuçları, sunum | Ders görüşmelerinde ve teslimde |
+| VY projesi | Sözleşme ve değişiklikleri | Sözleşme değiştiğinde |
+| Proje sahibi | Günlük durum ve kararlar | Her çalışma gününün sonunda (Notion) |
 
 **7.1.2. DÜZENLİ DURUM TOPLANTILARI**
 
-Proje ilerlemesinin takip edilmesi için periyodik toplantıların düzenlenmesi
+Ekip olmadığı için toplantı yerine her çalışma gününün sonunda bir durum kontrolü yapılır: akışta neredeyiz, ne bitti, ne kaldı. Mimari kararlar için ders hocasıyla görüşülür.
 
 **7.1.3. YÜKSELTME PROSEDÜRLERİ**
 
-Sorunların hangi seviyede kime iletileceğinin önceden belirlenmesi
+Bir sorun bir gün içinde çözülemezse 1.6.2.2'deki yedek plan uygulanır; yedek plan da yetmezse ders hocasına danışılır.
 
 **7.1.4. İLETİŞİM ŞABLONLARI**
 
-Standart bilgilendirme formatlarının hazırlanması, tutarlı iletişimin sağlanması
+Her adımın başında aynı durum kartı kullanılır (akıştaki yeri, yapılan iş, ilişkili dosyalar). Git kayıt mesajları türüne göre başlar (ör. `feat`, `docs`, `test`).
 
 **7.1.5. ZAMAN ÇİZELGESİ KOORDİNASYONU**
 
-Farklı ekiplerin çalışmalarının birbiriyle uyumlu hale getirilmesi
+BOM ve VY aynı kişi tarafından geliştirildiği için iki takvim birlikte planlanır: VY 7. günde sahte BOM ile çalışır, gerçek servis BOM'un 8. gününde devreye girer (bkz. 4.1.1).
 
 **7.1.6. EKİPLER ARASI İŞ BİRLİĞİ**
 
-Farklı departmanların ortak çalışması için gerekli süreçlerin kurulması
+Ayrı ekipler yoktur. İki proje arasındaki iş birliğinin tek noktası sözleşmedir; iki tarafın birbirinin iç yapısına bağlı olmaması bu sayede sağlanır.
 
 **7.2. KALİTE GÜVENCESİ**
 
 **7.2.1. KOD İNCELEME SÜREÇLERİ**
 
-Yazılan kodların deneyimli programcılar tarafından kontrol edilmesi
+Kod yapay zekâ destekli araçla yazılır; proje sahibi her dosyayı satır satır inceler ve anlamadığı yer kalmayana kadar kaydetmez.
 
 **7.2.2. KALİTE KAPILARININ TANIMI**
 
-Her aşamada geçilmesi gereken minimum kalite kriterlerinin belirlenmesi
+Her adımın kapısı o adımın testidir (bkz. 3.1.1.2): örneğin simülatör T4'ü geçmeden servis simülatöre geçirilmez.
 
 **7.2.3. TEST STANDARTLARI**
 
-Test süreçlerinin nasıl yapılacağının standartlaştırılması
+Testler `tests/` klasöründedir, her biri tek komutla çalışır ve her kontrol için "TAMAM" ya da "HATA" yazar. Rastgele veri kullanan testler 112 tohumuyla çalışır.
 
 **7.2.4. KALİTE ÖLÇÜTLERİNİN TAKİBİ**
 
-Proje boyunca kalite seviyesinin sürekli izlenmesi
+Doğruluk, kaçırılan kritik çağrı ve çevrim sayısı her adımdan sonra proje notlarına işlenir; hedeften uzaklaşma erken fark edilir.
 
 **7.2.5. HATA YÖNETİMİ**
 
-Tespit edilen hataların nasıl kategorilendirileceği ve çözüleceğinin planlanması
-
-
-
-
+Hatalar etkisine göre sıralanır: yanlış sonuç, çökme, yavaşlık, görünüm. Her hata için kök neden ve onu yakalayan test kaydedilir (bkz. 6.2).
