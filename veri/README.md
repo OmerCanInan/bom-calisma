@@ -5,7 +5,6 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 | Dosya | Ne için | Kim kullanır |
 |---|---|---|
 | `olay_kutuphanesi.json` | Olay türleri (risk + gereken birimler) ve her tür için örnek cümleler | AI-1 anlam araması, AI-2 eğitimi (BOM) |
-| `riskli_kelimeler.json` | Riskli ifadeler ve ağırlıkları (0–100) | Kelime puanı, trie / hash (VY) |
 | `test_cagrilari.json` | Beklenen sonucu bilinen test ve demo çağrıları | Doğruluk ölçümü, demo, yük testi tohumu |
 
 ## Kurallar
