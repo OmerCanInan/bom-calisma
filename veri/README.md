@@ -31,7 +31,7 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 - Test çağrıları (sürüm 3): **1000 çağrı**
   - Bölümler: 601 eğitim, 200 doğrulama, 199 test (olay türü, seviye ve asılsız oranı her bölümde dengeli)
   - 30'u elle yazılmış (`kaynak: elle`), 970'i elle yazılmış ifade kalıplarından türetilmiş (`kaynak: turetilmis`)
-  - Seviye: 541 KIRMIZI, 189 TURUNCU, 270 SARI; 230 asılsız
+  - Seviye: 541 KIRMIZI, 189 TURUNCU, 270 SARI; 230 acil olmayan (olay türü `acil_degil`; VY için `beklenen.asilsiz` alanı ayrıca tutulur)
   - 68 birleştirme grubu (180 çağrı, 2–4 çağrılık), 22 güncelleme (increase-key) çağrısı
   - 21 tekrar arayan numara (76 çağrı)
   - Zorluk etiketleri: 91 şive, 91 panik, 91 ses→metin hatası, 49 çelişki, 36 kütüphanede olmayan olay, 31 hafife alınan kritik durum, 21 yabancı dil, 16 prompt injection

@@ -1,0 +1,18 @@
+{
+  "kaynak": "AI-6",
+  "tarih": "2026-12-17T09:27:06",
+  "ayarlar": {
+    "ogrenme_orani": 5.0,
+    "tur_sayisi": 500,
+    "l2": 0.001,
+    "tohum": 112,
+    "sinif_agirligi": "dengeli"
+  },
+  "olcek": {
+    "vektor": 217.49909885190385,
+    "agirlik": 27.05911387687392,
+    "sapma": 5885.332883951124
+  },
+  "kaydirma": 0,
+  "puan_formulu": "beklenen risk: Σ(e[k]·risk[k]) / Σe[k]"
+}

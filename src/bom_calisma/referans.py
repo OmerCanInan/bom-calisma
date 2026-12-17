@@ -45,20 +45,25 @@ class Donusturucu:
         bilgi = json.loads((URETILEN / "vektor_bilgi.json").read_text(encoding="utf-8"))
         return cls(pca["ortalama"], pca["yonler"], float(bilgi["olcek"]))
 
+    def kucult(self, ham: np.ndarray) -> np.ndarray:
+        """ham: (n, 1024) float -> (n, 128) float, uzunluğu 1.
+
+        İki adım (hazirlik/vektor_hazirla.py ile birebir aynı olmak zorunda):
+          a) ortalamayı çıkar, 128 yöne izdüşür   (PCA)
+          b) uzunluğu 1 yap                         (normalize)
+        Eğitim bu ondalıklı hâli kullanır; işlemciye 8-bit hâli gider (vektore_cevir).
+        """
+        X = np.atleast_2d(ham).astype(np.float32)
+        Y = (X - self.ortalama) @ self.yonler.T
+        return Y / np.linalg.norm(Y, axis=1, keepdims=True)
+
     def vektore_cevir(self, ham: np.ndarray) -> np.ndarray:
         """ham: (1024,) ya da (n, 1024) float -> aynı biçimde (128,) / (n, 128) int8.
 
-        Üç adım (hazirlik/vektor_hazirla.py ile birebir aynı olmak zorunda):
-          a) ortalamayı çıkar, 128 yöne izdüşür   (PCA)
-          b) uzunluğu 1 yap                         (normalize)
-          c) ölçekle çarp, yuvarla, kırp            (8-bit)
+        kucult + c) ölçekle çarp, yuvarla, kırp (8-bit).
         """
-        tek = ham.ndim == 1
-        X = np.atleast_2d(ham).astype(np.float32)
-        Y = (X - self.ortalama) @ self.yonler.T
-        Y = Y / np.linalg.norm(Y, axis=1, keepdims=True)
-        Q = nicemle(Y, self.olcek)
-        return Q[0] if tek else Q
+        Q = nicemle(self.kucult(ham), self.olcek)
+        return Q[0] if ham.ndim == 1 else Q
 
 
 # ------------------------------------------------------------------ 2. model
@@ -124,18 +129,24 @@ def siniflandir(model: Model, x8: np.ndarray) -> dict:
 
     a) 18 skor:      skor[k] = Σ agirlik[k][i] x x8[i] + sapma[k]
     b) kazanan:      en yüksek skor
-    c) güven:        kazananın olasılığı (softmax), tablo ile:
+    c) olasılıklar (softmax), tablo ile:
                        fark[k] = (en_yuksek - skor[k]) >> kaydirma   (en fazla 255)
                        e[k]    = us_tablosu[fark[k]]                 (kazanan için 256)
-                       guven   = 256 x 256 / Σe                      (0..256)
-    d) puan:         risk x guven / 256                              (0..100)
+       güven:          kazananın olasılığı = 256 x 256 / Σe          (0..256)
+    d) puan:         BEKLENEN RİSK = Σ(e[k] x risk[k]) / Σe          (0..100)
+                     Her türün riski, o türün olasılığıyla ağırlıklandırılır. Model kalp krizi
+                     ile nefes darlığı arasında kararsızsa ikisi de yüksek riskli olduğu için
+                     puan yüksek kalır; "acil_degil" (acil olmayan çağrı) baskınsa puan 0'a yaklaşır.
+                     Not: bu, VY'deki asılsızlık tahmininden (AI-2) ayrıdır.
+                     (Eski formül risk x güven, doğru bulunan kritik çağrıları SARI'ya
+                     düşürüyordu: 16 Aralık ölçümü, 107 KIRMIZI çağrıdan 81'i.)
     """
     skor = carp_topla_hizli(model.agirlik, x8) + model.sapma.astype(np.int64)
     k = int(np.argmax(skor))  # eşitlikte küçük indeks kazanır (simülatör de öyle yapmalı)
     fark = np.minimum((skor[k] - skor) >> model.kaydirma, TABLO_BOYU - 1)
     toplam_e = int(model.us_tablosu[fark].sum())
     guven = (BIR * BIR) // toplam_e
-    puan = (int(model.riskler[k]) * guven) // BIR
+    puan = int((model.us_tablosu[fark] * model.riskler).sum()) // toplam_e
     return {"olay_turu": model.turler[k], "anlam_puani": puan, "guven": guven,
             "skorlar": [int(s) for s in skor]}
 

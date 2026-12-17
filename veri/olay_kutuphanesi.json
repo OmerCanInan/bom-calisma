@@ -19,7 +19,7 @@
     "hirsizlik":          {"ad": "Hırsızlık / ev soygunu",             "risk": 45, "birimler": ["polis"]},
     "kayip_kisi":         {"ad": "Kayıp kişi / çocuk",                 "risk": 60, "birimler": ["polis"]},
     "gurultu":            {"ad": "Gürültü / komşu şikâyeti",           "risk": 15, "birimler": ["polis"]},
-    "asilsiz":            {"ad": "Asılsız / acil olmayan çağrı",       "risk": 0,  "birimler": []}
+    "acil_degil":         {"ad": "Acil olmayan çağrı (bilgi, şikâyet, yanlış arama)", "risk": 0,  "birimler": []}
   },
   "ornekler": [
     {"id": "K001", "olay_turu": "kalp_krizi", "metin": "Babamın göğsünde çok şiddetli bir ağrı var, sol koluna vuruyor"},
@@ -85,11 +85,11 @@
     {"id": "K045", "olay_turu": "gurultu", "metin": "Üst katta gece yarısı yüksek sesle müzik çalıyorlar"},
     {"id": "K046", "olay_turu": "gurultu", "metin": "Sokakta saatlerdir korna çalıp bağırıyorlar"},
 
-    {"id": "K047", "olay_turu": "asilsiz", "metin": "Asansör çalışmıyor, gelip bakar mısınız"},
-    {"id": "K048", "olay_turu": "asilsiz", "metin": "Düdüklü tencerenin kapağını açamıyorum"},
-    {"id": "K049", "olay_turu": "asilsiz", "metin": "Nöbetçi eczane hangisi öğrenmek istiyorum"},
-    {"id": "K050", "olay_turu": "asilsiz", "metin": "Canım sıkıldı biraz konuşalım mı"},
-    {"id": "K051", "olay_turu": "asilsiz", "metin": "İnternetim kesildi, bunu kime bildireyim"},
-    {"id": "K052", "olay_turu": "asilsiz", "metin": "Yanlışlıkla aradım, kusura bakmayın"}
+    {"id": "K047", "olay_turu": "acil_degil", "metin": "Asansör çalışmıyor, gelip bakar mısınız"},
+    {"id": "K048", "olay_turu": "acil_degil", "metin": "Düdüklü tencerenin kapağını açamıyorum"},
+    {"id": "K049", "olay_turu": "acil_degil", "metin": "Nöbetçi eczane hangisi öğrenmek istiyorum"},
+    {"id": "K050", "olay_turu": "acil_degil", "metin": "Canım sıkıldı biraz konuşalım mı"},
+    {"id": "K051", "olay_turu": "acil_degil", "metin": "İnternetim kesildi, bunu kime bildireyim"},
+    {"id": "K052", "olay_turu": "acil_degil", "metin": "Yanlışlıkla aradım, kusura bakmayın"}
   ]
 }

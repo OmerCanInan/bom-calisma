@@ -141,7 +141,7 @@ def main():
     XK, XC = X[:len(kut)], X[len(kut):]
 
     egitim = np.array([c["bolum"] == "egitim" for c in cag])
-    # Doğrulamada sadece kütüphanede karşılığı olan türler ölçülür (asılsız dahil).
+    # Doğrulamada sadece kütüphanede karşılığı olan türler ölçülür (acil_degil dahil).
     kut_turleri = {o["olay_turu"] for o in kut}
     dog = [i for i, c in enumerate(cag)
            if c["bolum"] == "dogrulama" and c["beklenen"]["olay_turu"] in kut_turleri]

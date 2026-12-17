@@ -58,7 +58,7 @@ model = merkez_modeli()
 kontrol("model: 18 x 128 int8", model.agirlik.shape == (18, 128) and model.agirlik.dtype == np.int8)
 sonuc = siniflandir(model, x)
 kontrol("sonuç: 18 skor, puan 0..100", len(sonuc["skorlar"]) == 18 and 0 <= sonuc["anlam_puani"] <= 100)
-kontrol("asılsız türün puanı 0", siniflandir(model, model.agirlik[17])["anlam_puani"] == 0)
+kontrol("acil olmayan çağrı baskınsa puan düşük (< 15)", siniflandir(model, model.agirlik[17])["anlam_puani"] < 15)
 
 # ------------------------------------------------------------------ uçtan uca ölçüm (önbellek varsa)
 onbellek = KOK / "veri" / "onbellek" / "ham_vektorler.npz"

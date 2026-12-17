@@ -198,8 +198,8 @@
     },
     {
       "indeks": 17,
-      "kod": "asilsiz",
-      "ad": "Asılsız / acil olmayan çağrı",
+      "kod": "acil_degil",
+      "ad": "Acil olmayan çağrı (bilgi, şikâyet, yanlış arama)",
       "risk": 0,
       "birimler": [],
       "kutuphane_ornegi": 6,
