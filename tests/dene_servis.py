@@ -26,8 +26,10 @@ ORNEKLER = [
 
 t0 = time.perf_counter()
 with TestClient(olustur()) as istemci:
-    print(f"Açılış (bge-m3 + model yükleme): {time.perf_counter() - t0:.1f} sn")
-    print("Sağlık:", istemci.get("/saglik").json()["durum"])
+    print(f"Kapı açıldı: {time.perf_counter() - t0:.1f} sn (yükleme arka planda sürüyor)")
+    while (d := istemci.get("/saglik").json()["durum"]) == "yukleniyor":
+        time.sleep(0.5)
+    print(f"Sağlık: {d}  (bge-m3 + model yükleme toplam {time.perf_counter() - t0:.1f} sn)")
     sureler = []
     for i, metin in enumerate(ORNEKLER):
         t = time.perf_counter()

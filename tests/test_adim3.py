@@ -28,6 +28,16 @@ def kontrol(ad, kosul):
         sys.exit(1)
 
 
+# Yükleme arka planda yapılır: servis "yukleniyor" demeyi bırakana kadar bekle (en fazla 30 sn).
+def hazir_bekle(istemci):
+    for _ in range(300):
+        d = istemci.get("/saglik").json()["durum"]
+        if d != "yukleniyor":
+            return d
+        time.sleep(0.1)
+    return "yukleniyor"
+
+
 # ------------------------------------------------------------------ önbellekten kodlayıcı
 kut = json.loads((KOK / "veri" / "olay_kutuphanesi.json").read_text(encoding="utf-8"))["ornekler"]
 cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
@@ -46,7 +56,7 @@ YANIT_ALANLARI = {"cagri_id", "durum", "metin", "olay_turu", "anlam_puani", "cev
 model, d = Model.yukle(), Donusturucu.yukle()
 
 with TestClient(olustur(kodlayici=onbellek_kodlayici)) as istemci:
-    kontrol("sağlık: servis hazır", istemci.get("/saglik").json() == {"durum": "hazir"})
+    kontrol("sağlık: servis hazır", hazir_bekle(istemci) == "hazir")
 
     # ---------------------------------------------------------- doğru biçim
     c = next(x for x in cag if x["id"] == "T0059")      # "My child is choking..."
@@ -107,13 +117,33 @@ with TestClient(olustur(kodlayici=onbellek_kodlayici)) as istemci:
     kontrol(f"servisin kendi yükü çağrı başına {ms:.1f} ms (bge-m3 hariç, < 50 ms)", ms < 50)
 
 
+# ------------------------------------------------------------------ yükleme sürerken
+def yavas_yukleyici():
+    time.sleep(1.5)                       # gerçek bge-m3 ~30 sn sürer; burada 1,5 sn
+    return onbellek_kodlayici
+
+
+t0 = time.perf_counter()
+with TestClient(olustur(yukleyici=yavas_yukleyici)) as istemci:
+    acilis = time.perf_counter() - t0
+    kontrol(f"kapı yükleme bitmeden açılıyor ({1000 * acilis:.0f} ms; yükleme 1500 ms sürüyor)", acilis < 1.0)
+    kontrol("yükleme sürerken sağlık: yukleniyor", istemci.get("/saglik").json()["durum"] == "yukleniyor")
+    r = istemci.post("/siniflandir", json={"cagri_id": "Y0", "metin": "yangın var"})
+    kontrol("yükleme sürerken sınıflandırma → 503 model_yok, 'yeniden deneyin'",
+            r.status_code == 503 and r.json()["hata"]["kod"] == "model_yok" and "yeniden" in r.json()["hata"]["mesaj"])
+    kontrol("yükleme bitince sağlık: hazir", hazir_bekle(istemci) == "hazir")
+    c = next(x for x in cag if x["id"] == "T0059")
+    r = istemci.post("/siniflandir", json={"cagri_id": "Y1", "metin": c["metin"]})
+    kontrol("yükleme bitince aynı servis cevap veriyor", r.status_code == 200 and r.json()["olay_turu"] == "nefes_darligi")
+
+
 # ------------------------------------------------------------------ model yüklenemezse
 def bozuk_yukleyici():
     raise FileNotFoundError("model yok")
 
 
 with TestClient(olustur(yukleyici=bozuk_yukleyici)) as istemci:
-    kontrol("bge-m3 yüklenemezse sağlık: model_yok", istemci.get("/saglik").json()["durum"] == "model_yok")
+    kontrol("bge-m3 yüklenemezse sağlık: model_yok", hazir_bekle(istemci) == "model_yok")
     r = istemci.post("/siniflandir", json={"cagri_id": "Y1", "metin": "yangın var"})
     kontrol("bge-m3 yüklenemezse → 503 model_yok", r.status_code == 503 and r.json()["hata"]["kod"] == "model_yok")
 
@@ -124,6 +154,7 @@ def patlayan(metin):
 
 
 with TestClient(olustur(kodlayici=patlayan)) as istemci:
+    hazir_bekle(istemci)
     r = istemci.post("/siniflandir", json={"cagri_id": "Z1", "metin": "özel sağlık bilgisi"})
     kontrol("hesap hatası → 500 ic_hata, cagri_id korunur",
             r.status_code == 500 and r.json()["hata"]["kod"] == "ic_hata" and r.json()["cagri_id"] == "Z1")

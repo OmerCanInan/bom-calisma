@@ -10,7 +10,8 @@ Akıştaki yeri:
 Sözleşme: ayarlar/sozlesme.json  (istek, yanıt, hata kodları; VY ile ortak)
 
 Kurallar:
-  - bge-m3 servis açılırken BİR KEZ yüklenir (yükleme ~3 sn, sonra her çağrı ~0,1 sn).
+  - bge-m3 servis açılırken BİR KEZ, arka planda yüklenir (~30 sn; bu sürede /saglik "yukleniyor"
+    der, sınıflandırma 503 döner). Sonra her çağrı ~0,1 sn.
   - Metin saklanmaz ve kayda yazılmaz (KVKK).
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
   - Hesabı şimdilik Python referansı yapar (hesaplayan: "referans"); Adım 7'de simülatöre geçer.
@@ -112,7 +113,9 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
 
     @asynccontextmanager
     async def yasam(_uygulama):
-        yukle()          # servis açılırken BİR KEZ
+        # Yükleme (~30 sn) ARKA PLANDA: kapı hemen açılır, VY /saglik'ten "yukleniyor" görür.
+        # Yükleme bitmeden gelen sınıflandırma isteği 503 alır (yeniden dene).
+        threading.Thread(target=yukle, name="model-yukleme", daemon=True).start()
         yield            # servis çalışıyor; kapanırken yapılacak bir şey yok
 
     uygulama = FastAPI(title="BOM servisi", docs_url=None, redoc_url=None, lifespan=yasam)
@@ -143,7 +146,8 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
         if len(istek.metin) > EN_UZUN_METIN:
             return hata(istek.cagri_id, "cok_uzun", f"Metin {EN_UZUN_METIN} karakterden uzun", 400)
         if not durum["hazir"]:
-            return hata(istek.cagri_id, "model_yok", "Model yüklenemedi ya da hâlâ yükleniyor", 503)
+            mesaj = "Model yüklenemedi" if durum["sorun"] else "Model hâlâ yükleniyor, birkaç saniye sonra yeniden deneyin"
+            return hata(istek.cagri_id, "model_yok", mesaj, 503)
         try:
             with kilit:
                 ham = parca["kodlayici"](istek.metin)             # 1024 ondalıklı sayı
