@@ -1,0 +1,176 @@
+"""BOM servisi: VY'nin çağrı metnini gönderdiği pencere (Adım 3).
+
+Akıştaki yeri:
+  VY ──POST /siniflandir──► [servis] → bge-m3 → Donusturucu → siniflandir → [servis] ──► VY
+
+Çalıştırma (proje klasöründe):
+  uv run python -m bom_calisma.servis
+  → http://127.0.0.1:8100  (yalnızca bu bilgisayardan erişilir)
+
+Sözleşme: ayarlar/sozlesme.json  (istek, yanıt, hata kodları; VY ile ortak)
+
+Kurallar:
+  - bge-m3 servis açılırken BİR KEZ yüklenir (yükleme ~3 sn, sonra her çağrı ~0,1 sn).
+  - Metin saklanmaz ve kayda yazılmaz (KVKK).
+  - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
+  - Hesabı şimdilik Python referansı yapar (hesaplayan: "referans"); Adım 7'de simülatöre geçer.
+"""
+
+import os
+import threading
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Callable, Literal, Optional
+
+import numpy as np
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
+
+from .referans import Donusturucu, Model, siniflandir
+
+KOK = Path(__file__).resolve().parents[2]
+EN_UZUN_METIN = 2000
+ADRES, KAPI = "127.0.0.1", 8100
+
+# Kodlayıcı: metni 1024 sayılık vektöre çeviren fonksiyon. Gerçekte bge-m3; testte önbellek.
+Kodlayici = Callable[[str], np.ndarray]
+
+
+# ------------------------------------------------------------------ istek biçimi
+# NE İŞE YARAR: VY'den gelen isteğin biçimi; fazladan alan gelirse reddedilir (sözleşme).
+# KULLANAN: siniflandir_istegi.
+class Istek(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cagri_id: str
+    metin: str
+    mimari: Literal["hibrit", "risc", "cisc", "referans"] = "hibrit"
+
+
+# NE İŞE YARAR: Sözleşmedeki hata cevabını tek yerden üretir (her hatada aynı biçim).
+# KULLANAN: bütün hata yolları.
+def hata(cagri_id: Optional[str], kod: str, mesaj: str, http: int) -> JSONResponse:
+    return JSONResponse(status_code=http, content={
+        "cagri_id": cagri_id, "durum": "hata", "hata": {"kod": kod, "mesaj": mesaj}})
+
+
+# ------------------------------------------------------------------ bge-m3
+# NE İŞE YARAR: .env'deki ayarları okur (HF_HUB_OFFLINE model yüklenmeden önce ayarlanmalı).
+# KULLANAN: bge_m3_yukle.
+def env_oku() -> None:
+    yol = KOK / ".env"
+    if not yol.exists():
+        return
+    for satir in yol.read_text(encoding="utf-8").splitlines():
+        satir = satir.strip()
+        if satir and not satir.startswith("#") and "=" in satir:
+            anahtar, deger = satir.split("=", 1)
+            os.environ.setdefault(anahtar.strip(), deger.strip())
+
+
+# NE İŞE YARAR: bge-m3'ü bir kez yükler ve "metin → 1024 sayı" fonksiyonunu döndürür.
+# KULLANAN: olustur (gerçek çalıştırmada). Testler bunun yerine önbellekten okuyan bir kodlayıcı verir.
+def bge_m3_yukle() -> Kodlayici:
+    env_oku()
+    from sentence_transformers import SentenceTransformer   # ağır kütüphane: yalnızca burada yüklenir
+    import torch
+
+    cihaz = "cuda" if torch.cuda.is_available() else "cpu"
+    model = SentenceTransformer(os.environ.get("EMBEDDING_MODEL", "BAAI/bge-m3"), device=cihaz)
+    model.encode("ısınma", normalize_embeddings=True)   # ilk çağrı yavaştır (~2 sn); açılışta bir kez yapılır
+    print(f"bge-m3 yüklendi ve ısındı (cihaz: {cihaz})")
+
+    def kodla(metin: str) -> np.ndarray:
+        return model.encode(metin, normalize_embeddings=True, convert_to_numpy=True).astype(np.float32)
+    return kodla
+
+
+# ------------------------------------------------------------------ uygulama
+# NE İŞE YARAR: Servis uygulamasını kurar. Parçalar dışarıdan verilebilir (testler için);
+#               verilmezse gerçekleri yüklenir: bge-m3, PCA dosyası, eğitilmiş model.
+# KULLANAN: main, tests/test_adim3.py
+def olustur(kodlayici: Optional[Kodlayici] = None,
+            donusturucu: Optional[Donusturucu] = None,
+            model: Optional[Model] = None,
+            yukleyici: Optional[Callable[[], Kodlayici]] = None) -> FastAPI:
+    durum = {"hazir": False, "sorun": None}
+    parca = {"kodlayici": kodlayici, "donusturucu": donusturucu, "model": model}
+    kilit = threading.Lock()   # bge-m3 aynı anda tek çağrıyla çalışsın
+
+    def yukle():
+        try:
+            if parca["donusturucu"] is None:
+                parca["donusturucu"] = Donusturucu.yukle()
+            if parca["model"] is None:
+                parca["model"] = Model.yukle()
+            if parca["kodlayici"] is None:
+                parca["kodlayici"] = (yukleyici or bge_m3_yukle)()
+            durum["hazir"] = True
+        except Exception as e:                       # dosya yok, model indirilemedi vb.
+            durum["sorun"] = f"{type(e).__name__}: {e}"
+
+    @asynccontextmanager
+    async def yasam(_uygulama):
+        yukle()          # servis açılırken BİR KEZ
+        yield            # servis çalışıyor; kapanırken yapılacak bir şey yok
+
+    uygulama = FastAPI(title="BOM servisi", docs_url=None, redoc_url=None, lifespan=yasam)
+
+    # Eksik / fazla / yanlış türde alan → sözleşmedeki "gecersiz_istek" hatası
+    @uygulama.exception_handler(RequestValidationError)
+    async def gecersiz(istek: Request, _hata: RequestValidationError):
+        try:
+            govde = await istek.json()
+            cagri_id = govde.get("cagri_id") if isinstance(govde, dict) else None
+        except Exception:
+            cagri_id = None
+        return hata(cagri_id if isinstance(cagri_id, str) else None,
+                    "gecersiz_istek", "İstek sözleşmeye uymuyor (alanlar: cagri_id, metin, mimari)", 400)
+
+    # NE İŞE YARAR: VY'nin "servis hazır mı?" diye sorduğu adres.
+    @uygulama.get("/saglik")
+    def saglik():
+        if durum["hazir"]:
+            return {"durum": "hazir"}
+        return {"durum": "model_yok" if durum["sorun"] else "yukleniyor"}
+
+    # NE İŞE YARAR: Asıl iş: metin → olay türü + anlam puanı.
+    @uygulama.post("/siniflandir")
+    def siniflandir_istegi(istek: Istek):
+        if not istek.metin.strip():
+            return hata(istek.cagri_id, "bos_metin", "Metin boş", 400)
+        if len(istek.metin) > EN_UZUN_METIN:
+            return hata(istek.cagri_id, "cok_uzun", f"Metin {EN_UZUN_METIN} karakterden uzun", 400)
+        if not durum["hazir"]:
+            return hata(istek.cagri_id, "model_yok", "Model yüklenemedi ya da hâlâ yükleniyor", 503)
+        try:
+            with kilit:
+                ham = parca["kodlayici"](istek.metin)             # 1024 ondalıklı sayı
+            x8 = parca["donusturucu"].vektore_cevir(ham)           # 128 tam sayı (8-bit)
+            sonuc = siniflandir(parca["model"], x8)               # 18 skor → tür + puan
+        except Exception:
+            # Ayrıntı (metin içerebilir) dışarı verilmez.
+            return hata(istek.cagri_id, "ic_hata", "Sınıflandırma sırasında hata", 500)
+        return {
+            "cagri_id": istek.cagri_id,
+            "durum": "tamam",
+            "metin": istek.metin,
+            "olay_turu": sonuc["olay_turu"],
+            "anlam_puani": sonuc["anlam_puani"],
+            "cevrim_sayisi": None,            # Adım 7'de simülatörden gelecek
+            "hesaplayan": "referans",         # Adım 7'de "simulator"
+        }
+
+    return uygulama
+
+
+# NE İŞE YARAR: Servisi 127.0.0.1:8100'de başlatır.
+# KULLANAN: komut satırı (uv run python -m bom_calisma.servis)
+def main() -> None:
+    import uvicorn
+    uvicorn.run(olustur(), host=ADRES, port=KAPI, access_log=False)   # erişim kaydı kapalı: metin hiçbir yere yazılmaz
+
+
+if __name__ == "__main__":
+    main()

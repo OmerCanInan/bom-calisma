@@ -31,6 +31,8 @@ KOK = Path(__file__).resolve().parent.parent
 
 
 # ---------------------------------------------------------------- ayarlar
+# NE İŞE YARAR: .env dosyasındaki ayarları (model adı, vektör boyutu) okur.
+# KULLANAN: main.
 def env_oku():
     """.env dosyasını okur (ek paket gerekmesin diye elle). Var olan ortam değişkenlerini ezmez."""
     for ad in (".env", ".env.example"):
@@ -59,6 +61,8 @@ ONBELLEK_DOSYA = ONBELLEK / "ham_vektorler.npz"
 
 
 # ---------------------------------------------------------------- 1. ham vektörler (önbellekli)
+# NE İŞE YARAR: Bütün metinlerden kısa bir özet çıkarır; metin değişirse önbelleğin eskidiği anlaşılır.
+# KULLANAN: ham_vektorler.
 def parmak_izi(metinler):
     """Model adı + bütün metinlerden kısa bir özet. Biri değişirse özet de değişir."""
     h = hashlib.sha256(MODEL.encode("utf-8"))
@@ -67,6 +71,8 @@ def parmak_izi(metinler):
     return h.hexdigest()[:16]
 
 
+# NE İŞE YARAR: Metinleri bge-m3 ile 1024 sayılık vektörlere çevirir; sonucu önbelleğe yazar/okur.
+# KULLANAN: main.  İLERİDE: canlı çağrılar için bge-m3'ü servis çalıştıracak (Adım 3).
 def ham_vektorler(metinler):
     iz = parmak_izi(metinler)
     if ONBELLEK_DOSYA.exists():
@@ -95,6 +101,8 @@ def ham_vektorler(metinler):
 
 
 # ---------------------------------------------------------------- 2. PCA
+# NE İŞE YARAR: 1024 sayının içinden en çok bilgi taşıyan k yönü bulur (PCA öğrenme).
+# KULLANAN: main.
 def pca_egit(X, k):
     """X: (n, 1024). Ortalamayı çıkarır, en çok değişen k yönü bulur (SVD ile)."""
     ort = X.mean(axis=0)
@@ -104,6 +112,8 @@ def pca_egit(X, k):
     return ort, Vt[:k], korunan
 
 
+# NE İŞE YARAR: Vektörleri k boyuta indirir ve uzunluğunu 1 yapar (referans.Donusturucu.kucult ile aynı).
+# KULLANAN: main.
 def indir(X, ort, yonler):
     """1024 -> k, sonra boyca eşitle (her vektörün uzunluğu 1)."""
     Y = (X - ort) @ yonler.T
@@ -111,16 +121,22 @@ def indir(X, ort, yonler):
 
 
 # ---------------------------------------------------------------- 3. 8-bit
+# NE İŞE YARAR: En büyük değer 127'ye denk gelecek şekilde 8-bit ölçeğini bulur (217,5).
+# KULLANAN: main.
 def olcek_bul(K):
     """Kütüphanedeki en büyük mutlak değer 127'ye denk gelecek şekilde tek bir ölçek."""
     return 127.0 / float(np.abs(K).max())
 
 
+# NE İŞE YARAR: Ölçekle çarpar, yuvarlar, -127..127'ye kırpar (sayilar.nicemle ile aynı).
+# KULLANAN: main.
 def sekiz_bit(Y, olcek):
     return np.clip(np.round(Y * olcek), -127, 127).astype(np.int8)
 
 
 # ---------------------------------------------------------------- 5. ölçüm
+# NE İŞE YARAR: 'En yakın örnek doğru türü buldu mu?' oranını ölçer (boyut karşılaştırması).
+# KULLANAN: main.
 def dogruluk(Q, K, q_tur, k_tur):
     """Her çağrı için en benzer kütüphane örneğini bul; türü doğru mu?"""
     benzerlik = Q.astype(np.int64 if Q.dtype == np.int8 else np.float32) @ \
@@ -130,6 +146,8 @@ def dogruluk(Q, K, q_tur, k_tur):
 
 
 # ---------------------------------------------------------------- ana akış
+# NE İŞE YARAR: Hepsini sırayla çalıştırır; pca.npz, vektor_bilgi.json ve kütüphane dosyalarını yazar.
+# KULLANAN: komut satırı (uv run hazirlik/vektor_hazirla.py).
 def main():
     kut = json.loads(KUTUPHANE.read_text(encoding="utf-8"))["ornekler"]
     cag = json.loads(CAGRILAR.read_text(encoding="utf-8"))["cagrilar"]

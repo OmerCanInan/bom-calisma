@@ -48,6 +48,8 @@ URETILEN = VERI / "uretilen"
 
 
 # ------------------------------------------------------------------ 1. veri
+# NE İŞE YARAR: Eğitim (kütüphane + eğitim çağrıları) ve doğrulama verisini hazırlar; test bölümüne dokunmaz.
+# KULLANAN: main.
 def veri_hazirla(d: Donusturucu):
     siniflar = json.loads((VERI / "siniflar.json").read_text(encoding="utf-8"))["siniflar"]
     turler = [s["kod"] for s in siniflar]
@@ -69,12 +71,16 @@ def veri_hazirla(d: Donusturucu):
 
 
 # ------------------------------------------------------------------ 2. eğitim
+# NE İŞE YARAR: 18 skoru toplamı 1 olan olasılıklara çevirir (ondalıklı, yalnızca eğitimde).
+# KULLANAN: egit.
 def softmax(Z):
     Z = Z - Z.max(axis=1, keepdims=True)    # taşmayı önlemek için en büyüğü çıkar (sonuç değişmez)
     E = np.exp(Z)
     return E / E.sum(axis=1, keepdims=True)
 
 
+# NE İŞE YARAR: ÖĞRENME: tahmin -> hata -> ağırlıkları düzelt; TUR_SAYISI kez tekrarlar.
+# KULLANAN: main.
 def egit(X, y, sinif_sayisi):
     """Tam küme gradyan inişi. Dengeli ağırlık: örneği az olan türün her örneği daha çok sayılır."""
     rng = np.random.default_rng(TOHUM)
@@ -95,6 +101,8 @@ def egit(X, y, sinif_sayisi):
 
 
 # ------------------------------------------------------------------ 3. tam sayıya çevirme
+# NE İŞE YARAR: Öğrenilen ondalıklı ağırlıkları 8-bit'e, sapmaları 32-bit tam sayıya çevirir.
+# KULLANAN: main.
 def tam_sayiya_cevir(W, b, vektor_olcegi):
     """Skor = W·x + b. x zaten (vektör ölçeği) ile çarpılmış 8-bit; W'yi de 8-bit'e çevirince
     çarpım (vektör ölçeği x ağırlık ölçeği) kadar büyür. Sapma da aynı ölçekle çarpılmalı."""
@@ -105,10 +113,14 @@ def tam_sayiya_cevir(W, b, vektor_olcegi):
     return W8, b32, agirlik_olcegi, sapma_olcegi
 
 
+# NE İŞE YARAR: Puanı renge çevirir: >= 75 KIRMIZI, >= 45 TURUNCU, değilse SARI.
+# KULLANAN: kaydirma_sec, olc.
 def renk(puan):
     return "KIRMIZI" if puan >= 75 else "TURUNCU" if puan >= 45 else "SARI"
 
 
+# NE İŞE YARAR: Olasılık keskinliğini (kaydirma) puan renkleri en doğru çıkacak şekilde seçer.
+# KULLANAN: main.
 def kaydirma_sec(turler, riskler, W8, b32, X8, seviyeler):
     """kaydirma küçüldükçe olasılıklar keskinleşir (kazanan türün riski öne çıkar),
     büyüdükçe düzleşir (bütün türlerin ortalamasına yaklaşır). Doğrulama bölümünde puan
@@ -126,6 +138,8 @@ def kaydirma_sec(turler, riskler, W8, b32, X8, seviyeler):
 
 
 # ------------------------------------------------------------------ 4. ölçüm
+# NE İŞE YARAR: Doğrulama sonuçlarını hesaplar; yalnızca ekrana bilgi olarak basılır, dosyaya yazılmaz.
+# KULLANAN: main.
 def olc(model, d, cag, dog, ham_cag, indeks, W, b):
     X8 = d.vektore_cevir(ham_cag[dog])
     Xf = d.kucult(ham_cag[dog])
@@ -160,6 +174,8 @@ def olc(model, d, cag, dog, ham_cag, indeks, W, b):
     }
 
 
+# NE İŞE YARAR: Hepsini sırayla çalıştırır; siniflandirici.npz ve model_bilgi.json dosyalarını yazar.
+# KULLANAN: komut satırı (uv run python hazirlik/siniflandirici_egit.py).
 def main():
     d = Donusturucu.yukle()
     turler, riskler, indeks, X, y, cag, dog, ham_cag = veri_hazirla(d)

@@ -32,6 +32,8 @@ BIR = 256         # "1.0"ın tam sayı karşılığı: olasılıkları 0..256 ar
 
 
 # ------------------------------------------------------------------ 1. vektör hazırlığı
+# NE İŞE YARAR: bge-m3'ün 1024 sayılık çıktısını işlemcinin anlayacağı 128 sayılık 8-bit vektöre çevirir.
+# KULLANAN: siniflandirici_egit, test_adim1, test_adim2.  İLERİDE: servis (Adım 3).
 @dataclass
 class Donusturucu:
     """bge-m3'ün 1024 boyutlu çıktısını 128 boyutlu 8-bit vektöre çevirir."""
@@ -39,12 +41,16 @@ class Donusturucu:
     yonler: np.ndarray    # (128, 1024)
     olcek: float
 
+    # NE İŞE YARAR: PCA yönlerini ve ölçeği dosyadan (pca.npz, vektor_bilgi.json) okur.
+    # KULLANAN: siniflandirici_egit, testler.  İLERİDE: servis açılışı (Adım 3).
     @classmethod
     def yukle(cls) -> "Donusturucu":
         pca = np.load(URETILEN / "pca.npz")
         bilgi = json.loads((URETILEN / "vektor_bilgi.json").read_text(encoding="utf-8"))
         return cls(pca["ortalama"], pca["yonler"], float(bilgi["olcek"]))
 
+    # NE İŞE YARAR: 1024 -> 128 (PCA) ve uzunluğu 1 yapma; sonuç hâlâ ondalıklı.
+    # KULLANAN: siniflandirici_egit (eğitim ondalıklı vektörle yapılır), vektore_cevir.
     def kucult(self, ham: np.ndarray) -> np.ndarray:
         """ham: (n, 1024) float -> (n, 128) float, uzunluğu 1.
 
@@ -57,6 +63,8 @@ class Donusturucu:
         Y = (X - self.ortalama) @ self.yonler.T
         return Y / np.linalg.norm(Y, axis=1, keepdims=True)
 
+    # NE İŞE YARAR: kucult + 8-bit'e çevirme; işlemciye giden vektörü üretir.
+    # KULLANAN: siniflandirici_egit, testler.  İLERİDE: servis, her çağrıda (Adım 3).
     def vektore_cevir(self, ham: np.ndarray) -> np.ndarray:
         """ham: (1024,) ya da (n, 1024) float -> aynı biçimde (128,) / (n, 128) int8.
 
@@ -67,6 +75,8 @@ class Donusturucu:
 
 
 # ------------------------------------------------------------------ 2. model
+# NE İŞE YARAR: e^(-d/8) değerlerini 256'lık tam sayı tablosu olarak hazırlar (işlemci üs alamaz).
+# KULLANAN: siniflandirici_egit, merkez_modeli.  İLERİDE: tablo simülatör belleğine yüklenir (Adım 7).
 def us_tablosu_uret(adim: float = 1 / 8) -> np.ndarray:
     """tablo[d] = 256 x e^(-d x adim). d büyüdükçe değer küçülür, sonda 0'a iner.
 
@@ -77,6 +87,8 @@ def us_tablosu_uret(adim: float = 1 / 8) -> np.ndarray:
     return np.round(BIR * np.exp(-d * adim)).astype(np.int64)
 
 
+# NE İŞE YARAR: Sınıflandırıcının bütün parçalarını (ağırlık, sapma, tablo, türler, riskler) bir arada tutar.
+# KULLANAN: siniflandirici_egit, siniflandir, testler.  İLERİDE: servis, simülatör (Adım 3, 7).
 @dataclass
 class Model:
     turler: list           # 18 kod, siniflar.json sırasıyla
@@ -87,10 +99,14 @@ class Model:
     us_tablosu: np.ndarray  # (256,)
     kaynak: str = ""        # "merkez (geçici)" ya da "AI-6"
 
+    # NE İŞE YARAR: Modeli veri/uretilen/siniflandirici.npz dosyasına yazar.
+    # KULLANAN: siniflandirici_egit.
     def kaydet(self, dosya: Path = MODEL_DOSYA) -> None:
         np.savez(dosya, agirlik=self.agirlik, sapma=self.sapma, kaydirma=self.kaydirma,
                  us_tablosu=self.us_tablosu, kaynak=self.kaynak)
 
+    # NE İŞE YARAR: Modeli siniflandirici.npz'den okur; türleri ve riskleri siniflar.json'dan alır.
+    # KULLANAN: test_adim2.  İLERİDE: servis açılışı (Adım 3).
     @classmethod
     def yukle(cls, dosya: Path = MODEL_DOSYA) -> "Model":
         d = np.load(dosya)
@@ -99,11 +115,15 @@ class Model:
                    d["us_tablosu"], str(d["kaynak"]))
 
 
+# NE İŞE YARAR: siniflar.json'dan 18 türün sabit sırasını ve risklerini okur.
+# KULLANAN: Model.yukle, merkez_modeli.
 def _siniflar():
     s = json.loads((KOK / "veri" / "siniflar.json").read_text(encoding="utf-8"))["siniflar"]
     return [x["kod"] for x in s], np.array([x["risk"] for x in s], dtype=np.int64)
 
 
+# NE İŞE YARAR: GEÇİCİ model: her türün ağırlığı o türün kütüphane örneklerinin ortalaması (eğitimsiz).
+# KULLANAN: yalnızca test_adim1.  Asıl model AI-6'dır (siniflandirici_egit).
 def merkez_modeli() -> Model:
     """GEÇİCİ model: AI-6 eğitilene kadar (Adım 2) kullanılır.
 
@@ -124,6 +144,8 @@ def merkez_modeli() -> Model:
 
 
 # ------------------------------------------------------------------ 3. sınıflandırma
+# NE İŞE YARAR: ASIL İŞ: 8-bit vektörden olay türünü ve anlam puanını tam sayılarla hesaplar.
+# KULLANAN: siniflandirici_egit, testler.  İLERİDE: servis (Adım 3); simülatörün ölçüsü (T4, Adım 7).
 def siniflandir(model: Model, x8: np.ndarray) -> dict:
     """Tek çağrı: 8-bit vektör -> olay türü + anlam puanı. Her adım tam sayı.
 
@@ -151,6 +173,8 @@ def siniflandir(model: Model, x8: np.ndarray) -> dict:
             "skorlar": [int(s) for s in skor]}
 
 
+# NE İŞE YARAR: Çok çağrıyı tek tek siniflandir'dan geçirir.
+# KULLANAN: şu an kimse.  İLERİDE: normal gün ve afet benchmark'ları (Adım 11).
 def siniflandir_toplu(model: Model, X8: np.ndarray) -> list:
     """Çok çağrı için: siniflandir'ı her satıra uygular (benchmark ve doğrulama için)."""
     return [siniflandir(model, x) for x in X8]
