@@ -1,6 +1,6 @@
 {
-  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7 sınıflandırma programı (program/siniflandir_risc.asm bu adresleri kullanır).",
-  "surum": "1.2",
+  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7; dallanma_tahmini: Adım 8.",
+  "surum": "1.3",
   "bellek": {
     "yapi": "harvard",
     "yapi_notu": "Komut ve veri ayrı belleklerde, ikisi de 0 adresinden başlar. Bir çevrimde hem komut hem veri okunabilir.",
@@ -43,6 +43,29 @@
     "yonlendirme": true,
     "iz": true,
     "not": "5 aşama (IF/ID/EX/MEM/WB). Dallanma EX'te çözülür → alınan dallanmada 2 çevrim ceza. yonlendirme=false ile bekleme maliyeti ölçülür. iz: her çevrimin aşama tablosu (görüntüleyici için)."
+  },
+  "dallanma_tahmini": {
+    "yontem": "2bit",
+    "secenekler": [
+      "yok",
+      "2bit",
+      "perceptron"
+    ],
+    "not": "IF'te tahmin, EX'te denetim. Yanlış tahmin = 2 çevrim. 'yok' = hep alınmaz, hedef tamponu yok (Adım 6 davranışı).",
+    "hedef_tamponu": {
+      "boyut": 64
+    },
+    "2bit": {
+      "tablo_boyutu": 64,
+      "baslangic": 1,
+      "not": "0 güçlü alınmaz … 3 güçlü alınır; başlangıç 1 = zayıf alınmaz"
+    },
+    "perceptron": {
+      "tablo_boyutu": 64,
+      "gecmis_uzunlugu": 12,
+      "agirlik_bit": 8,
+      "esik_formulu": "int(1.93 × gecmis_uzunlugu + 14)"
+    }
   },
   "en_fazla_cevrim": 10000000
 }

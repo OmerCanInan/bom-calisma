@@ -169,6 +169,7 @@ class Sonuc:
     bekleme: int = 0                 # boru hattı: veri çakışması yüzünden beklenen çevrim (Adım 6)
     bosaltma: int = 0                # boru hattı: alınan dallanma/atlamada çöpe giden çevrim (Adım 6)
     iz: list = None                  # boru hattı: her çevrimde hangi aşamada hangi komut (Adım 6)
+    tahmin: dict = None              # boru hattı: tahmin yöntemi, koşullu dallanma, yanlış tahmin, isabet (Adım 8)
 
     @property
     def cpi(self) -> float:

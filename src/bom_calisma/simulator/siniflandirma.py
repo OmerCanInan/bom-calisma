@@ -49,7 +49,8 @@ class SimulatorSiniflandirici:
 
     # NE İŞE YARAR: TEK ÇAĞRI: vektörü yazar, programı çalıştırır, sonucu okur.
     #   cekirdek="boru" (varsayılan, ölçüm) ya da "tek" (tek çevrimli, karşılaştırma için).
-    def siniflandir(self, x8: np.ndarray, cekirdek: str = "boru") -> dict:
+    #   tahmin: "yok" / "2bit" / "perceptron"; verilmezse simulator.json'daki.
+    def siniflandir(self, x8: np.ndarray, cekirdek: str = "boru", tahmin: str = None) -> dict:
         if x8.shape != (self.boyut,):
             raise ValueError(f"vektör {self.boyut} boyutlu olmalı")
         y = self.yer
@@ -57,7 +58,7 @@ class SimulatorSiniflandirici:
         veri[y["cagri_vektoru"]:y["cagri_vektoru"] + self.boyut] = x8.astype(np.int8).tobytes()
         p = Program(komutlar=self.program.komutlar, veri=veri, kaynak=self.program.kaynak)
         if cekirdek == "boru":
-            cpu = BoruHatti(p, self.ayarlar, self.ks, iz=False)
+            cpu = BoruHatti(p, self.ayarlar, self.ks, iz=False, tahmin=tahmin)   # tahmin None → simulator.json
         else:
             cpu = Cekirdek(p, self.ayarlar, self.ks)
         s = cpu.calistir()
@@ -68,4 +69,5 @@ class SimulatorSiniflandirici:
         kazanan = bellek.oku(y["sonuc"], 4)
         puan = bellek.oku(y["sonuc"] + 4, 4)
         return {"olay_turu": self.model.turler[kazanan], "anlam_puani": puan, "skorlar": skorlar,
-                "cevrim": s.cevrim, "komut": s.komut_sayisi, "bekleme": s.bekleme, "bosaltma": s.bosaltma}
+                "cevrim": s.cevrim, "komut": s.komut_sayisi, "bekleme": s.bekleme, "bosaltma": s.bosaltma,
+                "tahmin": s.tahmin}

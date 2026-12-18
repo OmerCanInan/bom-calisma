@@ -9,6 +9,7 @@ Kanıtlar:
        çevrim = komut + 4 (doldurma) + bekleme + boşaltma
   3. Şema: load-use örneğinde ders kitabındaki tablo birebir çıkar.
   4. İstisna: yanlış yoldaki geçersiz komut hata vermez (çöpe gider); doğru yoldaki verir.
+Bu test Adım 6'nın davranışını sınar: dallanma tahmini KAPALI (tahmin="yok"). Tahmin: test_adim8.py.
 """
 
 import json
@@ -35,7 +36,7 @@ def iki_cekirdek(metin, yonlendirme=True):
     p = cevir(metin)
     tek = Cekirdek(p)
     t = tek.calistir()
-    boru = BoruHatti(p, yonlendirme=yonlendirme)
+    boru = BoruHatti(p, yonlendirme=yonlendirme, tahmin="yok")
     b = boru.calistir()
     ayni = t.neden == b.neden == "ecall" and t.yazmaclar == b.yazmaclar and tek.veri.bayt == boru.veri.bayt \
         and t.komut_sayisi == b.komut_sayisi
@@ -133,7 +134,7 @@ v:  .word 7
     lw  t0, 0(s0)
     add t1, t0, t0
     ecall""")
-b = BoruHatti(p).calistir()
+b = BoruHatti(p, tahmin="yok").calistir()
 satirlar = {pc: {} for pc in (0, 4, 8, 12)}
 for c in b.iz:
     for asama in ("IF", "ID", "EX", "MEM", "WB"):
@@ -241,13 +242,13 @@ kontrol(f"300 rastgele programda (150 × yönlendirmeli/yönlendirmesiz) sonuçl
 
 # ------------------------------------------------------------------ 4. istisnalar
 # jal x0, 8 → arkasındaki geçersiz komut getirilir ama çöpe gider
-s = BoruHatti(Program(komutlar=[0x0080006F, 0xFFFFFFFF, 0x00000073], kaynak=[(1, "")] * 3)).calistir()
+s = BoruHatti(Program(komutlar=[0x0080006F, 0xFFFFFFFF, 0x00000073], kaynak=[(1, "")] * 3), tahmin="yok").calistir()
 kontrol(f"yanlış yoldaki geçersiz komut hata vermedi ({s.neden})", s.neden == "ecall")
-s = BoruHatti(Program(komutlar=[0x00000073, 0xFFFFFFFF], kaynak=[(1, "")] * 2)).calistir()
+s = BoruHatti(Program(komutlar=[0x00000073, 0xFFFFFFFF], kaynak=[(1, "")] * 2), tahmin="yok").calistir()
 kontrol(f"ecall'dan sonraki geçersiz komut hata vermedi ({s.neden})", s.neden == "ecall")
-s = BoruHatti(Program(komutlar=[0x00000013, 0xFFFFFFFF], kaynak=[(1, "")] * 2)).calistir()
+s = BoruHatti(Program(komutlar=[0x00000013, 0xFFFFFFFF], kaynak=[(1, "")] * 2), tahmin="yok").calistir()
 kontrol(f"doğru yoldaki geçersiz komut hata verdi ({s.neden})", "geçersiz komut" in s.neden)
-s = BoruHatti(cevir("li t0, 2\nlw a0, 0(t0)\necall")).calistir()
+s = BoruHatti(cevir("li t0, 2\nlw a0, 0(t0)\necall"), tahmin="yok").calistir()
 kontrol(f"hizasız erişim boru hattında da yakalanıyor ({s.neden})", "hizasız" in s.neden)
-s = BoruHatti(cevir("addi t0, t0, 1")).calistir()
+s = BoruHatti(cevir("addi t0, t0, 1"), tahmin="yok").calistir()
 kontrol(f"ecall'sız program dışına çıkış yakalanıyor ({s.neden})", "program dışına" in s.neden)
