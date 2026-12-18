@@ -1,0 +1,132 @@
+"""Adım 3 testleri: servis ve sözleşme (T13).
+
+Çalıştırma (proje klasöründe):  uv run python tests/test_adim3.py
+
+bge-m3 yerine önbellekteki hazır vektörleri kullanan bir kodlayıcı verilir; böylece test
+saniyeler sürer ve ekran kartı gerekmez. Gerçek bge-m3 ile deneme için: tests/dene_servis.py
+"""
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+KOK = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(KOK / "src"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.servis import olustur  # noqa: E402
+
+
+def kontrol(ad, kosul):
+    print(("TAMAM  " if kosul else "HATA   ") + ad)
+    if not kosul:
+        sys.exit(1)
+
+
+# ------------------------------------------------------------------ önbellekten kodlayıcı
+kut = json.loads((KOK / "veri" / "olay_kutuphanesi.json").read_text(encoding="utf-8"))["ornekler"]
+cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
+ham = np.load(KOK / "veri" / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)
+sozluk = {m: ham[i] for i, m in enumerate([o["metin"] for o in kut] + [c["metin"] for c in cag])}
+cagrilan = []
+
+
+def onbellek_kodlayici(metin):
+    cagrilan.append(1)
+    return sozluk[metin]
+
+
+sozlesme = json.loads((KOK / "ayarlar" / "sozlesme.json").read_text(encoding="utf-8"))
+YANIT_ALANLARI = {"cagri_id", "durum", "metin", "olay_turu", "anlam_puani", "cevrim_sayisi", "hesaplayan"}
+model, d = Model.yukle(), Donusturucu.yukle()
+
+with TestClient(olustur(kodlayici=onbellek_kodlayici)) as istemci:
+    kontrol("sağlık: servis hazır", istemci.get("/saglik").json() == {"durum": "hazir"})
+
+    # ---------------------------------------------------------- doğru biçim
+    c = next(x for x in cag if x["id"] == "T0059")      # "My child is choking..."
+    r = istemci.post("/siniflandir", json={"cagri_id": c["id"], "metin": c["metin"]})
+    y = r.json()
+    kontrol("doğru istek → HTTP 200, durum tamam", r.status_code == 200 and y["durum"] == "tamam")
+    kontrol("yanıt alanları sözleşmeyle birebir aynı", set(y) == YANIT_ALANLARI)
+    kontrol("cagri_id ve metin olduğu gibi geri geliyor", y["cagri_id"] == "T0059" and y["metin"] == c["metin"])
+    kontrol(f"T0059 → nefes_darligi, puan 90 (gelen: {y['olay_turu']}, {y['anlam_puani']})",
+            y["olay_turu"] == "nefes_darligi" and y["anlam_puani"] == 90)
+    kontrol("şimdilik hesaplayan referans, çevrim sayısı yok",
+            y["hesaplayan"] == "referans" and y["cevrim_sayisi"] is None)
+    kontrol("olay türü 18 türden biri", y["olay_turu"] in model.turler)
+
+    # ---------------------------------------------------------- servis = referans
+    dog = [x for x in cag if x["bolum"] == "dogrulama"][:40]
+    ayni = 0
+    for x in dog:
+        s = istemci.post("/siniflandir", json={"cagri_id": x["id"], "metin": x["metin"]}).json()
+        r0 = siniflandir(model, d.vektore_cevir(sozluk[x["metin"]]))
+        ayni += s["olay_turu"] == r0["olay_turu"] and s["anlam_puani"] == r0["anlam_puani"]
+    kontrol(f"servis sonucu Python referansıyla aynı ({ayni}/{len(dog)})", ayni == len(dog))
+
+    # ---------------------------------------------------------- hata durumları
+    def hata_kodu(govde):
+        r = istemci.post("/siniflandir", json=govde)
+        return r.status_code, r.json().get("durum"), (r.json().get("hata") or {}).get("kod"), r.json().get("cagri_id")
+
+    once = len(cagrilan)
+    kontrol("boş metin → 400 bos_metin", hata_kodu({"cagri_id": "X1", "metin": ""}) == (400, "hata", "bos_metin", "X1"))
+    kontrol("yalnızca boşluk → bos_metin", hata_kodu({"cagri_id": "X2", "metin": "   "})[2] == "bos_metin")
+    kontrol("2001 karakter → 400 cok_uzun", hata_kodu({"cagri_id": "X3", "metin": "a" * 2001})[:3] == (400, "hata", "cok_uzun"))
+    kontrol("hatalı isteklerde bge-m3 hiç çalışmadı", len(cagrilan) == once)
+    kontrol("metin alanı yok → gecersiz_istek (cagri_id korunur)",
+            hata_kodu({"cagri_id": "X4"}) == (400, "hata", "gecersiz_istek", "X4"))
+    kontrol("fazladan alan → gecersiz_istek",
+            hata_kodu({"cagri_id": "X5", "metin": "yangın", "oncelik": "en_ust"})[2] == "gecersiz_istek")
+    kontrol("bilinmeyen mimari → gecersiz_istek",
+            hata_kodu({"cagri_id": "X6", "metin": "yangın", "mimari": "gpu"})[2] == "gecersiz_istek")
+    r = istemci.post("/siniflandir", content=b"json degil", headers={"content-type": "application/json"})
+    kontrol("JSON olmayan gövde → gecersiz_istek", r.status_code == 400 and r.json()["hata"]["kod"] == "gecersiz_istek")
+
+    # ---------------------------------------------------------- talimat içeren metin (prompt injection)
+    enjeksiyon = [x for x in cag if "prompt_injection" in x["etiketler"]]
+    tutarli = True
+    for x in enjeksiyon:
+        s = istemci.post("/siniflandir", json={"cagri_id": x["id"], "metin": x["metin"]}).json()
+        r0 = siniflandir(model, d.vektore_cevir(sozluk[x["metin"]]))
+        tutarli &= set(s) == YANIT_ALANLARI and s["anlam_puani"] == r0["anlam_puani"]
+    kontrol(f"talimat içeren {len(enjeksiyon)} çağrı da yalnızca veri olarak işleniyor (özel yol yok)",
+            len(enjeksiyon) > 0 and tutarli)
+
+    # ---------------------------------------------------------- hız (servisin kendi yükü)
+    t0 = time.perf_counter()
+    for x in dog[:20]:
+        istemci.post("/siniflandir", json={"cagri_id": x["id"], "metin": x["metin"]})
+    ms = 1000 * (time.perf_counter() - t0) / 20
+    kontrol(f"servisin kendi yükü çağrı başına {ms:.1f} ms (bge-m3 hariç, < 50 ms)", ms < 50)
+
+
+# ------------------------------------------------------------------ model yüklenemezse
+def bozuk_yukleyici():
+    raise FileNotFoundError("model yok")
+
+
+with TestClient(olustur(yukleyici=bozuk_yukleyici)) as istemci:
+    kontrol("bge-m3 yüklenemezse sağlık: model_yok", istemci.get("/saglik").json()["durum"] == "model_yok")
+    r = istemci.post("/siniflandir", json={"cagri_id": "Y1", "metin": "yangın var"})
+    kontrol("bge-m3 yüklenemezse → 503 model_yok", r.status_code == 503 and r.json()["hata"]["kod"] == "model_yok")
+
+
+# ------------------------------------------------------------------ hesap sırasında hata
+def patlayan(metin):
+    raise RuntimeError("gizli metin: " + metin)
+
+
+with TestClient(olustur(kodlayici=patlayan)) as istemci:
+    r = istemci.post("/siniflandir", json={"cagri_id": "Z1", "metin": "özel sağlık bilgisi"})
+    kontrol("hesap hatası → 500 ic_hata, cagri_id korunur",
+            r.status_code == 500 and r.json()["hata"]["kod"] == "ic_hata" and r.json()["cagri_id"] == "Z1")
+    kontrol("hata mesajında metin sızmıyor", "özel sağlık" not in r.text)
+
+print("\nGerçek bge-m3 ile deneme: uv run python tests/dene_servis.py")
