@@ -2,7 +2,8 @@
 
 Çalıştırma (proje klasöründe):  uv run python tests/test_adim3.py
 
-bge-m3 yerine önbellekteki hazır vektörleri kullanan bir kodlayıcı verilir; böylece test
+Bu test servisin SÖZLEŞMESİNİ Python referansıyla sınar (simulatorlu=False); simülatör yolu
+tests/test_adim7.py'de. bge-m3 yerine önbellekteki hazır vektörleri kullanan bir kodlayıcı verilir; böylece test
 saniyeler sürer ve ekran kartı gerekmez. Gerçek bge-m3 ile deneme için: tests/dene_servis.py
 """
 
@@ -55,7 +56,7 @@ sozlesme = json.loads((KOK / "ayarlar" / "sozlesme.json").read_text(encoding="ut
 YANIT_ALANLARI = {"cagri_id", "durum", "metin", "olay_turu", "anlam_puani", "cevrim_sayisi", "hesaplayan"}
 model, d = Model.yukle(), Donusturucu.yukle()
 
-with TestClient(olustur(kodlayici=onbellek_kodlayici)) as istemci:
+with TestClient(olustur(kodlayici=onbellek_kodlayici, simulatorlu=False)) as istemci:
     kontrol("sağlık: servis hazır", hazir_bekle(istemci) == "hazir")
 
     # ---------------------------------------------------------- doğru biçim
@@ -124,7 +125,7 @@ def yavas_yukleyici():
 
 
 t0 = time.perf_counter()
-with TestClient(olustur(yukleyici=yavas_yukleyici)) as istemci:
+with TestClient(olustur(yukleyici=yavas_yukleyici, simulatorlu=False)) as istemci:
     acilis = time.perf_counter() - t0
     kontrol(f"kapı yükleme bitmeden açılıyor ({1000 * acilis:.0f} ms; yükleme 1500 ms sürüyor)", acilis < 1.0)
     kontrol("yükleme sürerken sağlık: yukleniyor", istemci.get("/saglik").json()["durum"] == "yukleniyor")
@@ -142,7 +143,7 @@ def bozuk_yukleyici():
     raise FileNotFoundError("model yok")
 
 
-with TestClient(olustur(yukleyici=bozuk_yukleyici)) as istemci:
+with TestClient(olustur(yukleyici=bozuk_yukleyici, simulatorlu=False)) as istemci:
     kontrol("bge-m3 yüklenemezse sağlık: model_yok", hazir_bekle(istemci) == "model_yok")
     r = istemci.post("/siniflandir", json={"cagri_id": "Y1", "metin": "yangın var"})
     kontrol("bge-m3 yüklenemezse → 503 model_yok", r.status_code == 503 and r.json()["hata"]["kod"] == "model_yok")
@@ -153,7 +154,7 @@ def patlayan(metin):
     raise RuntimeError("gizli metin: " + metin)
 
 
-with TestClient(olustur(kodlayici=patlayan)) as istemci:
+with TestClient(olustur(kodlayici=patlayan, simulatorlu=False)) as istemci:
     hazir_bekle(istemci)
     r = istemci.post("/siniflandir", json={"cagri_id": "Z1", "metin": "özel sağlık bilgisi"})
     kontrol("hesap hatası → 500 ic_hata, cagri_id korunur",

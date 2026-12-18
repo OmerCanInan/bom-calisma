@@ -14,7 +14,9 @@ Kurallar:
     der, sınıflandırma 503 döner). Sonra her çağrı ~0,1 sn.
   - Metin saklanmaz ve kayda yazılmaz (KVKK).
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
-  - Hesabı şimdilik Python referansı yapar (hesaplayan: "referans"); Adım 7'de simülatöre geçer.
+  - Hesabı simülatör yapar: program/siniflandir_risc.asm, 5 aşamalı boru hattında (hesaplayan: "simulator",
+    cevrim_sayisi dolu). mimari "referans" ise ya da simülatör hata verirse Python referansı hesaplar.
+    Adım 9'a kadar "hibrit" ve "cisc" istekleri de RISC programıyla çalışır.
 """
 
 import os
@@ -30,6 +32,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from .referans import Donusturucu, Model, siniflandir
+from .simulator.siniflandirma import SimulatorSiniflandirici
 
 KOK = Path(__file__).resolve().parents[2]
 EN_UZUN_METIN = 2000
@@ -89,14 +92,16 @@ def bge_m3_yukle() -> Kodlayici:
 
 # ------------------------------------------------------------------ uygulama
 # NE İŞE YARAR: Servis uygulamasını kurar. Parçalar dışarıdan verilebilir (testler için);
-#               verilmezse gerçekleri yüklenir: bge-m3, PCA dosyası, eğitilmiş model.
+#               verilmezse gerçekleri yüklenir: bge-m3, PCA dosyası, eğitilmiş model, simülatör.
+#               simulatorlu=False: yalnızca Python referansı (Adım 3 testleri sözleşmeyi böyle sınar).
 # KULLANAN: main, tests/test_adim3.py
 def olustur(kodlayici: Optional[Kodlayici] = None,
             donusturucu: Optional[Donusturucu] = None,
             model: Optional[Model] = None,
-            yukleyici: Optional[Callable[[], Kodlayici]] = None) -> FastAPI:
+            yukleyici: Optional[Callable[[], Kodlayici]] = None,
+            simulatorlu: bool = True) -> FastAPI:
     durum = {"hazir": False, "sorun": None}
-    parca = {"kodlayici": kodlayici, "donusturucu": donusturucu, "model": model}
+    parca = {"kodlayici": kodlayici, "donusturucu": donusturucu, "model": model, "sim": None}
     kilit = threading.Lock()   # bge-m3 aynı anda tek çağrıyla çalışsın
 
     def yukle():
@@ -105,6 +110,8 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
                 parca["donusturucu"] = Donusturucu.yukle()
             if parca["model"] is None:
                 parca["model"] = Model.yukle()
+            if simulatorlu:
+                parca["sim"] = SimulatorSiniflandirici(parca["model"])   # programı bir kez çevirir
             if parca["kodlayici"] is None:
                 parca["kodlayici"] = (yukleyici or bge_m3_yukle)()
             durum["hazir"] = True
@@ -152,7 +159,15 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             with kilit:
                 ham = parca["kodlayici"](istek.metin)             # 1024 ondalıklı sayı
             x8 = parca["donusturucu"].vektore_cevir(ham)           # 128 tam sayı (8-bit)
-            sonuc = siniflandir(parca["model"], x8)               # 18 skor → tür + puan
+            sonuc, hesaplayan, cevrim = None, "referans", None
+            if parca["sim"] is not None and istek.mimari != "referans":
+                try:
+                    sonuc = parca["sim"].siniflandir(x8)            # assembly programı, boru hattı
+                    hesaplayan, cevrim = "simulator", sonuc["cevrim"]
+                except Exception:
+                    sonuc = None                                  # sözleşme: referansa geri düş
+            if sonuc is None:
+                sonuc = siniflandir(parca["model"], x8)           # Python referansı
         except Exception:
             # Ayrıntı (metin içerebilir) dışarı verilmez.
             return hata(istek.cagri_id, "ic_hata", "Sınıflandırma sırasında hata", 500)
@@ -162,8 +177,8 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             "metin": istek.metin,
             "olay_turu": sonuc["olay_turu"],
             "anlam_puani": sonuc["anlam_puani"],
-            "cevrim_sayisi": None,            # Adım 7'de simülatörden gelecek
-            "hesaplayan": "referans",         # Adım 7'de "simulator"
+            "cevrim_sayisi": cevrim,
+            "hesaplayan": hesaplayan,
         }
 
     return uygulama
