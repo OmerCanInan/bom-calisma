@@ -118,6 +118,43 @@ def cozme_tablosu(ks: dict) -> dict:
     return tablo
 
 
+# NE İŞE YARAR: ID aşaması: komutun adını, alanlarını ve kontrol sinyallerini bulur.
+# KULLANAN: Cekirdek (tek çevrim), BoruHatti (Adım 6).
+def cozumle(tablo: dict, k: int, pc: int) -> tuple:
+    a = alanlari_ayir(k)
+    op = a["opcode"]
+    if op not in KONTROL:
+        raise Istisna(f"geçersiz komut {k:08x} (bilinmeyen opcode)", pc)
+    ad = (tablo.get((op, a["funct3"], a["funct7"]))
+          or tablo.get((op, a["funct3"], None))
+          or tablo.get((op, None, None)))
+    if ad is None or (ad == "ecall" and k != 0x73):
+        raise Istisna(f"geçersiz komut {k:08x}", pc)
+    imm = {"I-alu": a["imm_I"], "yükle": a["imm_I"], "jalr": a["imm_I"], "sakla": a["imm_S"],
+           "dallan": a["imm_B"], "jal": a["imm_J"], "lui": a["imm_U"], "auipc": a["imm_U"]}
+    a["imm"] = imm.get(KONTROL[op]["ad"], 0)
+    if ad in ("slli", "srli", "srai"):
+        a["imm"] = a["rs2"]                            # kaydırma miktarı = imm'in alt 5 biti
+    return ad, a, KONTROL[op]
+
+
+# NE İŞE YARAR: EX aşaması: ALU sonucu ve (varsa) gidilecek adres. hedef None ise sıradaki komut (pc+4).
+#   Yükleme/saklamada sonuc = bellek adresi; jal/jalr'de sonuc = hedef adres.
+# KULLANAN: Cekirdek, BoruHatti.
+def yurut(ad: str, a: dict, s: dict, pc: int, r1: int, r2: int) -> tuple:
+    alu_a = pc if s["a_pc"] else r1
+    alu_b = a["imm"] if s["b_imm"] else r2
+    sonuc = ALU[ALU_ISLEMI.get(ad, ad if ad in ALU else "add")](alu_a, alu_b)
+    hedef = None
+    if s["dal"] and KOSUL[ad](r1, r2):
+        hedef = pc + a["imm"]
+    elif s["atla"] == "jal":
+        hedef = sonuc                                   # pc + imm
+    elif s["atla"] == "jalr":
+        hedef = sonuc & ~1                              # rs1 + imm, en sağ bit 0
+    return sonuc, hedef
+
+
 # ------------------------------------------------------------------ çalıştırma sonucu
 # NE İŞE YARAR: Bir çalıştırmanın özeti: son yazmaçlar, çevrim, komut sayısı, CPI, komut dağılımı.
 # KULLANAN: testler.  İLERİDE: servis (cevrim_sayisi, Adım 7), benchmark (Adım 11).
@@ -129,6 +166,9 @@ class Sonuc:
     komut_sayisi: int
     neden: str                       # "ecall" | istisna açıklaması
     dagilim: Counter = field(default_factory=Counter)
+    bekleme: int = 0                 # boru hattı: veri çakışması yüzünden beklenen çevrim (Adım 6)
+    bosaltma: int = 0                # boru hattı: alınan dallanma/atlamada çöpe giden çevrim (Adım 6)
+    iz: list = None                  # boru hattı: her çevrimde hangi aşamada hangi komut (Adım 6)
 
     @property
     def cpi(self) -> float:
@@ -151,23 +191,9 @@ class Cekirdek:
         self.komut_sayisi = 0
         self.dagilim = Counter()
 
-    # NE İŞE YARAR: ID aşaması: komutun adını, alanlarını ve kontrol sinyallerini bulur.
+    # NE İŞE YARAR: ID aşaması (ortak fonksiyona yönlendirir).
     def cozumle(self, k: int) -> tuple:
-        a = alanlari_ayir(k)
-        op = a["opcode"]
-        if op not in KONTROL:
-            raise Istisna(f"geçersiz komut {k:08x} (bilinmeyen opcode)", self.pc)
-        ad = (self.tablo.get((op, a["funct3"], a["funct7"]))
-              or self.tablo.get((op, a["funct3"], None))
-              or self.tablo.get((op, None, None)))
-        if ad is None or (ad == "ecall" and k != 0x73):
-            raise Istisna(f"geçersiz komut {k:08x}", self.pc)
-        imm = {"I-alu": a["imm_I"], "yükle": a["imm_I"], "jalr": a["imm_I"], "sakla": a["imm_S"],
-               "dallan": a["imm_B"], "jal": a["imm_J"], "lui": a["imm_U"], "auipc": a["imm_U"]}
-        a["imm"] = imm.get(KONTROL[op]["ad"], 0)
-        if ad in ("slli", "srli", "srai"):
-            a["imm"] = a["rs2"]                        # kaydırma miktarı = imm'in alt 5 biti
-        return ad, a, KONTROL[op]
+        return cozumle(self.tablo, k, self.pc)
 
     # NE İŞE YARAR: TEK ÇEVRİM: bir komutu IF→ID→EX→MEM→WB boyunca çalıştırır. ecall'da False döner.
     def adim(self) -> bool:
@@ -180,10 +206,7 @@ class Cekirdek:
         if ad == "ecall":
             return False
         r1, r2 = self.x[a["rs1"]], self.x[a["rs2"]]
-
-        alu_a = pc if s["a_pc"] else r1                                    # EX
-        alu_b = a["imm"] if s["b_imm"] else r2
-        sonuc = ALU[ALU_ISLEMI.get(ad, ad if ad in ALU else "add")](alu_a, alu_b)
+        sonuc, hedef = yurut(ad, a, s, pc, r1, r2)                        # EX
 
         okunan = None                                                     # MEM
         if s["oku"]:
@@ -192,17 +215,9 @@ class Cekirdek:
         elif s["yazb"]:
             self.veri.yaz(sonuc, BOY[ad][0], r2, pc)
 
-        yeni_pc = pc + 4                                                  # sonraki pc
-        if s["dal"] and KOSUL[ad](r1, r2):
-            yeni_pc = pc + a["imm"]
-        elif s["atla"] == "jal":
-            yeni_pc = sonuc                                               # pc + imm
-        elif s["atla"] == "jalr":
-            yeni_pc = sonuc & ~1                                          # rs1 + imm, en sağ bit 0
-
         if s["yaz"] and a["rd"] != 0:                                     # WB (x0'a yazılmaz)
             self.x[a["rd"]] = {"alu": sonuc, "bellek": okunan, "pc+4": sar32(pc + 4)}[s["kaynak"]]
-        self.pc = isaretsiz32(yeni_pc)
+        self.pc = isaretsiz32(pc + 4 if hedef is None else hedef)         # sonraki pc
         return True
 
     # NE İŞE YARAR: ecall'a ya da bir istisnaya kadar çalıştırır; özet döndürür.
