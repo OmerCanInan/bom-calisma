@@ -22,7 +22,8 @@ KOK = Path(__file__).resolve().parents[3]
 PROGRAM_KLASORU = KOK / "program"
 PROGRAMLAR = {"risc": "siniflandir_risc.asm",        # Adım 7: lb + mul, 128 tur
               "hibrit": "siniflandir_hibrit.asm",    # Adım 9: lw + dot4, 32 tur
-              "cisc": "siniflandir_cisc.asm"}        # Adım 9: vdotm, satır başına tek komut
+              "cisc": "siniflandir_cisc.asm",        # Adım 9: vdotm, satır başına tek komut
+              "hibrit_acik": "siniflandir_hibrit_acik.asm"}  # Adım 11: hibrit, döngü 4 kat açık (servis kullanmaz)
 
 
 # NE İŞE YARAR: Belleği hazırlar, programı simülatörde çalıştırır, skorları ve puanı bellekten okur.
@@ -54,7 +55,7 @@ class SimulatorSiniflandirici:
     # NE İŞE YARAR: TEK ÇAĞRI: vektörü yazar, programı çalıştırır, sonucu okur.
     #   cekirdek="boru" (varsayılan, ölçüm) ya da "tek" (tek çevrimli, karşılaştırma için).
     #   tahmin: "yok" / "2bit" / "perceptron"; verilmezse simulator.json'daki.
-    #   mimari: "risc" / "hibrit" / "cisc".  ayarlar: bu çağrı için farklı ayar (ör. vdotm yazmaç kipi).
+    #   mimari: "risc" / "hibrit" / "cisc" / "hibrit_acik".  ayarlar: bu çağrı için farklı ayar (ör. vdotm yazmaç kipi).
     def siniflandir(self, x8: np.ndarray, cekirdek: str = "boru", tahmin: str = None,
                     mimari: str = "risc", ayarlar: dict = None) -> dict:
         if x8.shape != (self.boyut,):
