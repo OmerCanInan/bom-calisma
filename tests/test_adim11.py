@@ -7,6 +7,7 @@ Kanıtlar:
   2. Tek çevrim = boru hattı (yazmaçlar, komut sayısı) ve çevrim formülü tutuyor.
   3. Benchmark yalnızca doğrulama bölümünü kullanıyor; yanlış program tabloya giremiyor.
   4. Zincirin bulguları (beklenen yönde mi?).
+  5. Senaryoların kısayolu: simülatör deterministik; çağrılar yalnızca doğrulama bölümünden.
 """
 
 import sys
@@ -83,6 +84,15 @@ h, a = O["hibrit"], O["hibrit_acik"]
 kontrol(f"ISA: dot4 ×{r['cevrim'] / h['cevrim']:.2f} (≥ 3)", r["cevrim"] / h["cevrim"] >= 3)
 kontrol(f"assembly: döngü açma {h['komut']:,.0f} → {a['komut']:,.0f} komut, ×{h['cevrim'] / a['cevrim']:.2f} "
         f"(bekleme {a['bekleme']:.0f})", a["cevrim"] < 0.75 * h["cevrim"] and a["bekleme"] == 0)
+
+# ------------------------------------------------------------------ 5. senaryoların kısayolu
+from bom_calisma.senaryo import dogrulama_cagrilari  # noqa: E402
+iki_kez = all(k.calistir(m, CAG[i][1], True, "2bit")["cevrim"] == k.calistir(m, CAG[i][1], True, "2bit")["cevrim"]
+              for m in ("risc", "hibrit_acik") for i in range(3))
+kontrol("senaryo kısayolu: aynı vektör aynı mimaride her seferinde aynı çevrimi veriyor (deterministik)", iki_kez)
+sc = dogrulama_cagrilari()
+kontrol(f"senaryolar yalnızca doğrulama bölümünden çekiliyor ({len(sc)} çağrı)",
+        len(sc) == 200 and all(bolum[c["id"]] == "dogrulama" for c in sc))
 
 print(f"\n{'HEPSİ GEÇTİ' if HATA == 0 else f'{HATA} HATA'}")
 sys.exit(1 if HATA else 0)

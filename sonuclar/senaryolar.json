@@ -1,0 +1,75 @@
+{
+  "aciklama": "Adım 11 senaryoları. Çağrılar doğrulama bölümünden, yerine koyarak, tohum 112.",
+  "senaryolar": {
+    "normal": {
+      "cagri": 1000,
+      "kirmizi_agirligi": 1,
+      "kirmizi_orani": 0.513,
+      "tur_dogrulugu": 0.9689762150982419,
+      "renk_uyumu": 0.977,
+      "kirmizi": 513,
+      "kacan_kirmizi": 0,
+      "mimari": {
+        "risc": {
+          "toplam_cevrim": 16424256,
+          "ortalama": 16424.256,
+          "en_az": 16416,
+          "en_cok": 16440
+        },
+        "hibrit": {
+          "toplam_cevrim": 4328256,
+          "ortalama": 4328.256,
+          "en_az": 4320,
+          "en_cok": 4344
+        },
+        "hibrit_acik": {
+          "toplam_cevrim": 3032256,
+          "ortalama": 3032.256,
+          "en_az": 3024,
+          "en_cok": 3048
+        },
+        "cisc": {
+          "toplam_cevrim": 7224256,
+          "ortalama": 7224.256,
+          "en_az": 7216,
+          "en_cok": 7240
+        }
+      }
+    },
+    "afet": {
+      "cagri": 10000,
+      "kirmizi_agirligi": 4,
+      "kirmizi_orani": 0.8183,
+      "tur_dogrulugu": 0.9752825604732228,
+      "renk_uyumu": 0.9918,
+      "kirmizi": 8183,
+      "kacan_kirmizi": 0,
+      "mimari": {
+        "risc": {
+          "toplam_cevrim": 164229300,
+          "ortalama": 16422.93,
+          "en_az": 16416,
+          "en_cok": 16440
+        },
+        "hibrit": {
+          "toplam_cevrim": 43269300,
+          "ortalama": 4326.93,
+          "en_az": 4320,
+          "en_cok": 4344
+        },
+        "hibrit_acik": {
+          "toplam_cevrim": 30309300,
+          "ortalama": 3030.93,
+          "en_az": 3024,
+          "en_cok": 3048
+        },
+        "cisc": {
+          "toplam_cevrim": 72229300,
+          "ortalama": 7222.93,
+          "en_az": 7216,
+          "en_cok": 7240
+        }
+      }
+    }
+  }
+}

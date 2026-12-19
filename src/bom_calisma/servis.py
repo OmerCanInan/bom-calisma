@@ -21,12 +21,13 @@ Kurallar:
 
 import os
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable, Literal, Optional
 
 import numpy as np
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
@@ -147,7 +148,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
 
     # NE İŞE YARAR: Asıl iş: metin → olay türü + anlam puanı.
     @uygulama.post("/siniflandir")
-    def siniflandir_istegi(istek: Istek):
+    def siniflandir_istegi(istek: Istek, yanit: Response):
         if not istek.metin.strip():
             return hata(istek.cagri_id, "bos_metin", "Metin boş", 400)
         if len(istek.metin) > EN_UZUN_METIN:
@@ -156,9 +157,13 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             mesaj = "Model yüklenemedi" if durum["sorun"] else "Model hâlâ yükleniyor, birkaç saniye sonra yeniden deneyin"
             return hata(istek.cagri_id, "model_yok", mesaj, 503)
         try:
+            t0 = time.perf_counter()
             with kilit:
+                t1 = time.perf_counter()                          # t1 - t0: sıra bekleme (kilit)
                 ham = parca["kodlayici"](istek.metin)             # 1024 ondalıklı sayı
+            t2 = time.perf_counter()
             x8 = parca["donusturucu"].vektore_cevir(ham)           # 128 tam sayı (8-bit)
+            t3 = time.perf_counter()
             sonuc, hesaplayan, cevrim = None, "referans", None
             if parca["sim"] is not None and istek.mimari != "referans":
                 try:
@@ -168,6 +173,10 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
                     sonuc = None                                  # sözleşme: referansa geri düş
             if sonuc is None:
                 sonuc = siniflandir(parca["model"], x8)           # Python referansı
+            t4 = time.perf_counter()
+            # Aşama süreleri standart Server-Timing başlığında (ms); JSON sözleşmesi değişmez (Adım 11).
+            yanit.headers["Server-Timing"] = (f"bekleme;dur={1000 * (t1 - t0):.2f}, bge;dur={1000 * (t2 - t1):.2f}, "
+                                              f"donusum;dur={1000 * (t3 - t2):.2f}, sim;dur={1000 * (t4 - t3):.2f}")
         except Exception:
             # Ayrıntı (metin içerebilir) dışarı verilmez.
             return hata(istek.cagri_id, "ic_hata", "Sınıflandırma sırasında hata", 500)
