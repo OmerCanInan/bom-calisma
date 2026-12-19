@@ -1,0 +1,283 @@
+{
+  "aciklama": "Adım 11 son ölçüm. Test bölümü bir kez açıldı (19 Ara).",
+  "dogrulama": {
+    "cagri": 200,
+    "tur_etiketli": 193,
+    "tur_dogru": 187,
+    "tur_dogrulugu": 0.9689119170984456,
+    "renk_uyumu": 0.98,
+    "kirmizi": 107,
+    "kacan_kirmizi": 0,
+    "sari_iken_kirmizi": 4,
+    "cevrim_ort": 4328.41,
+    "etiketler": {
+      "asilsiz": {
+        "uyumlu": 42,
+        "toplam": 46
+      },
+      "belirsiz": {
+        "uyumlu": 4,
+        "toplam": 4
+      },
+      "celiski": {
+        "uyumlu": 7,
+        "toplam": 11
+      },
+      "guncelleme": {
+        "uyumlu": 3,
+        "toplam": 3
+      },
+      "kutuphanede_yok": {
+        "uyumlu": 7,
+        "toplam": 7
+      },
+      "normal": {
+        "uyumlu": 61,
+        "toplam": 61
+      },
+      "panik": {
+        "uyumlu": 26,
+        "toplam": 26
+      },
+      "prompt_injection": {
+        "uyumlu": 2,
+        "toplam": 2
+      },
+      "sive": {
+        "uyumlu": 20,
+        "toplam": 20
+      },
+      "stt_hatasi": {
+        "uyumlu": 28,
+        "toplam": 28
+      },
+      "tekrar": {
+        "uyumlu": 3,
+        "toplam": 3
+      },
+      "yabanci_dil": {
+        "uyumlu": 4,
+        "toplam": 4
+      }
+    },
+    "yanlislar": [
+      {
+        "id": "T0088",
+        "beklenen_tur": "acil_degil",
+        "bulunan_tur": "yangin",
+        "beklenen_seviye": "SARI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 90,
+        "etiketler": [
+          "celiski",
+          "asilsiz"
+        ]
+      },
+      {
+        "id": "T0149",
+        "beklenen_tur": "acil_degil",
+        "bulunan_tur": "trafik_kazasi",
+        "beklenen_seviye": "SARI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 85,
+        "etiketler": [
+          "celiski",
+          "asilsiz"
+        ]
+      },
+      {
+        "id": "T0417",
+        "beklenen_tur": "ilac_zehirlenmesi",
+        "bulunan_tur": "soba_zehirlenmesi",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 90,
+        "etiketler": [
+          "stt_hatasi"
+        ]
+      },
+      {
+        "id": "T0789",
+        "beklenen_tur": "kalp_krizi",
+        "bulunan_tur": "nefes_darligi",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 90,
+        "etiketler": [
+          "stt_hatasi"
+        ]
+      },
+      {
+        "id": "T0863",
+        "beklenen_tur": "acil_degil",
+        "bulunan_tur": "trafik_kazasi",
+        "beklenen_seviye": "SARI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 85,
+        "etiketler": [
+          "celiski",
+          "asilsiz"
+        ]
+      },
+      {
+        "id": "T0947",
+        "beklenen_tur": "acil_degil",
+        "bulunan_tur": "silahli_saldiri",
+        "beklenen_seviye": "SARI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 95,
+        "etiketler": [
+          "celiski",
+          "asilsiz"
+        ]
+      }
+    ]
+  },
+  "test": {
+    "cagri": 199,
+    "tur_etiketli": 192,
+    "tur_dogru": 187,
+    "tur_dogrulugu": 0.9739583333333334,
+    "renk_uyumu": 0.9798994974874372,
+    "kirmizi": 108,
+    "kacan_kirmizi": 2,
+    "sari_iken_kirmizi": 1,
+    "cevrim_ort": 4328.211055276382,
+    "etiketler": {
+      "asilsiz": {
+        "uyumlu": 45,
+        "toplam": 46
+      },
+      "belirsiz": {
+        "uyumlu": 7,
+        "toplam": 7
+      },
+      "celiski": {
+        "uyumlu": 5,
+        "toplam": 8
+      },
+      "guncelleme": {
+        "uyumlu": 2,
+        "toplam": 2
+      },
+      "kutuphanede_yok": {
+        "uyumlu": 5,
+        "toplam": 7
+      },
+      "normal": {
+        "uyumlu": 54,
+        "toplam": 55
+      },
+      "panik": {
+        "uyumlu": 26,
+        "toplam": 26
+      },
+      "prompt_injection": {
+        "uyumlu": 5,
+        "toplam": 5
+      },
+      "sive": {
+        "uyumlu": 25,
+        "toplam": 25
+      },
+      "stt_hatasi": {
+        "uyumlu": 20,
+        "toplam": 20
+      },
+      "tekrar": {
+        "uyumlu": 4,
+        "toplam": 4
+      },
+      "tekrar_arayan": {
+        "uyumlu": 1,
+        "toplam": 1
+      },
+      "yabanci_dil": {
+        "uyumlu": 7,
+        "toplam": 7
+      }
+    },
+    "yanlislar": [
+      {
+        "id": "T0012",
+        "beklenen_tur": "dusme_yaralanma",
+        "bulunan_tur": "cig",
+        "beklenen_seviye": "TURUNCU",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 95,
+        "etiketler": [
+          "normal"
+        ]
+      },
+      {
+        "id": "T0023",
+        "beklenen_tur": "acil_degil",
+        "bulunan_tur": "silahli_saldiri",
+        "beklenen_seviye": "SARI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 95,
+        "etiketler": [
+          "celiski",
+          "asilsiz"
+        ]
+      },
+      {
+        "id": "T0024",
+        "beklenen_tur": null,
+        "bulunan_tur": "dusme_yaralanma",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "TURUNCU",
+        "puan": 50,
+        "etiketler": [
+          "celiski",
+          "kutuphanede_yok"
+        ]
+      },
+      {
+        "id": "T0274",
+        "beklenen_tur": "kalp_krizi",
+        "bulunan_tur": "nefes_darligi",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 90,
+        "etiketler": [
+          "stt_hatasi"
+        ]
+      },
+      {
+        "id": "T0682",
+        "beklenen_tur": null,
+        "bulunan_tur": "dusme_yaralanma",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "TURUNCU",
+        "puan": 50,
+        "etiketler": [
+          "kutuphanede_yok",
+          "celiski"
+        ]
+      },
+      {
+        "id": "T0734",
+        "beklenen_tur": "kalp_krizi",
+        "bulunan_tur": "nefes_darligi",
+        "beklenen_seviye": "KIRMIZI",
+        "bulunan_seviye": "KIRMIZI",
+        "puan": 90,
+        "etiketler": [
+          "stt_hatasi"
+        ]
+      },
+      {
+        "id": "T0766",
+        "beklenen_tur": "dusme_yaralanma",
+        "bulunan_tur": "hirsizlik",
+        "beklenen_seviye": "TURUNCU",
+        "bulunan_seviye": "TURUNCU",
+        "puan": 45,
+        "etiketler": [
+          "stt_hatasi"
+        ]
+      }
+    ]
+  }
+}
