@@ -20,18 +20,22 @@ from .cekirdek import Cekirdek
 
 KOK = Path(__file__).resolve().parents[3]
 PROGRAM_KLASORU = KOK / "program"
-PROGRAMLAR = {"risc": "siniflandir_risc.asm"}       # İLERİDE: "hibrit", "cisc" (Adım 9)
+PROGRAMLAR = {"risc": "siniflandir_risc.asm",        # Adım 7: lb + mul, 128 tur
+              "hibrit": "siniflandir_hibrit.asm",    # Adım 9: lw + dot4, 32 tur
+              "cisc": "siniflandir_cisc.asm"}        # Adım 9: vdotm, satır başına tek komut
 
 
 # NE İŞE YARAR: Belleği hazırlar, programı simülatörde çalıştırır, skorları ve puanı bellekten okur.
-# KULLANAN: servis.py, tests/test_adim7.py.  İLERİDE: Adım 9'da mimariye göre farklı program seçer.
+# KULLANAN: servis.py, testler. Üç program da bir kez çevrilir; her çağrıda mimari seçilir.
 class SimulatorSiniflandirici:
-    def __init__(self, model: Model, ayarlar: dict = None, ks: dict = None, mimari: str = "risc"):
+    def __init__(self, model: Model, ayarlar: dict = None, ks: dict = None):
         self.model = model
         self.ayarlar = ayarlar or ayarlar_yukle()
         self.ks = ks or komut_seti_yukle()
         self.yer = {ad: v["adres"] for ad, v in self.ayarlar["bellek"]["veri_yerlesimi"].items()}
-        self.program = cevir((PROGRAM_KLASORU / PROGRAMLAR[mimari]).read_text(encoding="utf-8"), self.ks)
+        self.programlar = {m: cevir((PROGRAM_KLASORU / dosya).read_text(encoding="utf-8"), self.ks)
+                           for m, dosya in PROGRAMLAR.items()}
+        self.program = self.programlar["risc"]
         self.tur_sayisi = len(model.turler)
         self.boyut = model.agirlik.shape[1]
         self.goruntu = self._sabit_goruntu()
@@ -50,17 +54,21 @@ class SimulatorSiniflandirici:
     # NE İŞE YARAR: TEK ÇAĞRI: vektörü yazar, programı çalıştırır, sonucu okur.
     #   cekirdek="boru" (varsayılan, ölçüm) ya da "tek" (tek çevrimli, karşılaştırma için).
     #   tahmin: "yok" / "2bit" / "perceptron"; verilmezse simulator.json'daki.
-    def siniflandir(self, x8: np.ndarray, cekirdek: str = "boru", tahmin: str = None) -> dict:
+    #   mimari: "risc" / "hibrit" / "cisc".  ayarlar: bu çağrı için farklı ayar (ör. vdotm yazmaç kipi).
+    def siniflandir(self, x8: np.ndarray, cekirdek: str = "boru", tahmin: str = None,
+                    mimari: str = "risc", ayarlar: dict = None) -> dict:
         if x8.shape != (self.boyut,):
             raise ValueError(f"vektör {self.boyut} boyutlu olmalı")
         y = self.yer
         veri = bytearray(self.goruntu)
         veri[y["cagri_vektoru"]:y["cagri_vektoru"] + self.boyut] = x8.astype(np.int8).tobytes()
-        p = Program(komutlar=self.program.komutlar, veri=veri, kaynak=self.program.kaynak)
+        prog = self.programlar[mimari]
+        ay = ayarlar or self.ayarlar
+        p = Program(komutlar=prog.komutlar, veri=veri, kaynak=prog.kaynak)
         if cekirdek == "boru":
-            cpu = BoruHatti(p, self.ayarlar, self.ks, iz=False, tahmin=tahmin)   # tahmin None → simulator.json
+            cpu = BoruHatti(p, ay, self.ks, iz=False, tahmin=tahmin)   # tahmin None → simulator.json
         else:
-            cpu = Cekirdek(p, self.ayarlar, self.ks)
+            cpu = Cekirdek(p, ay, self.ks)
         s = cpu.calistir()
         if s.neden != "ecall":
             raise RuntimeError(f"simülatör durdu: {s.neden}")
@@ -70,4 +78,4 @@ class SimulatorSiniflandirici:
         puan = bellek.oku(y["sonuc"] + 4, 4)
         return {"olay_turu": self.model.turler[kazanan], "anlam_puani": puan, "skorlar": skorlar,
                 "cevrim": s.cevrim, "komut": s.komut_sayisi, "bekleme": s.bekleme, "bosaltma": s.bosaltma,
-                "tahmin": s.tahmin}
+                "tahmin": s.tahmin, "ek_cevrim": s.ek_cevrim, "mimari": mimari}

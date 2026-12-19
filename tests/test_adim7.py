@@ -151,14 +151,16 @@ c0, x0 = next((c, x) for c, x in DOG if c["id"] == "T0059")
 with TestClient(olustur(kodlayici=kodlayici)) as ist:
     hazir_bekle(ist)
     y = ist.post("/siniflandir", json={"cagri_id": c0["id"], "metin": c0["metin"]}).json()
-    beklenen = sim.siniflandir(x0)
-    kontrol(f"servis: hesaplayan simulator, çevrim {y.get('cevrim_sayisi')}, {y.get('olay_turu')} / {y.get('anlam_puani')}",
+    beklenen = sim.siniflandir(x0, mimari="hibrit")            # sözleşme: varsayılan mimari hibrit
+    kontrol(f"servis (varsayılan = hibrit): hesaplayan simulator, çevrim {y.get('cevrim_sayisi')}, {y.get('olay_turu')} / {y.get('anlam_puani')}",
             y["hesaplayan"] == "simulator" and y["cevrim_sayisi"] == beklenen["cevrim"]
             and (y["olay_turu"], y["anlam_puani"]) == (beklenen["olay_turu"], beklenen["anlam_puani"]))
     for mim in ("hibrit", "cisc", "risc"):
         y = ist.post("/siniflandir", json={"cagri_id": "M", "metin": c0["metin"], "mimari": mim}).json()
-        kontrol(f"servis: mimari '{mim}' şimdilik RISC programıyla çalışıyor (Adım 9'a kadar)",
-                y["hesaplayan"] == "simulator" and y["cevrim_sayisi"] == beklenen["cevrim"])
+        b_mim = sim.siniflandir(x0, mimari=mim)
+        kontrol(f"servis: mimari '{mim}' kendi programıyla çalışıyor ({y['cevrim_sayisi']} çevrim)",
+                y["hesaplayan"] == "simulator" and y["cevrim_sayisi"] == b_mim["cevrim"]
+                and y["anlam_puani"] == beklenen["anlam_puani"])
     y = ist.post("/siniflandir", json={"cagri_id": "R", "metin": c0["metin"], "mimari": "referans"}).json()
     kontrol("servis: mimari 'referans' → Python hesaplar, çevrim yok",
             y["hesaplayan"] == "referans" and y["cevrim_sayisi"] is None and y["anlam_puani"] == beklenen["anlam_puani"])

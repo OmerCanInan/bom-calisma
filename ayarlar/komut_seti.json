@@ -1,6 +1,6 @@
 {
-  "aciklama": "Simülatörün komut seti. Temel komutlar RISC-V RV32I + mul (RV32M) kodlamasıyla birebir aynıdır; assembler bu dosyayı okur ve RARS ile karşılaştırılarak doğrulanır (tests/test_adim4.py). Özel ve CISC komutları TASLAKTIR (Adım 9).",
-  "surum": "1.0",
+  "aciklama": "Simülatörün komut seti. 'temel': RISC-V RV32I + mul (RV32M), kodlamalar birebir standart; assembler bu dosyayı okur ve RARS ile karşılaştırılarak doğrulanır (tests/test_adim4.py). 'ozel': bizim eklediğimiz komutlar (Adım 9), RISC-V'nin özel komutlara ayırdığı custom-0 opcode alanında (0001011); RARS bunları tanımaz.",
+  "surum": "1.1",
   "yazmac_sayisi": 32,
   "kelime_bit": 32,
   "bicimler": {
@@ -68,10 +68,8 @@
     "bgt a, b, etiket": "blt b, a, etiket",
     "ble a, b, etiket": "bge b, a, etiket"
   },
-  "ozel_hibrit": [
-    {"ad": "dot4", "bicim": "R", "opcode": "0001011", "funct3": "000", "funct7": "0000000", "durum": "taslak", "aciklama": "rs1 ve rs2'deki 4'er adet 8-bit işaretli sayıyı karşılıklı çarpar, toplar ve rd'ye ekler (rd += a0·b0 + a1·b1 + a2·b2 + a3·b3). opcode, RISC-V'nin özel komutlar için ayırdığı custom-0 alanıdır.", "cevrim": 1}
-  ],
-  "cisc": [
-    {"ad": "vdotm", "durum": "taslak", "aciklama": "Bellekteki iki vektörü (adres1, adres2, uzunluk) tek komutla okur, çarpar ve toplar. Mikro adımlarla birden çok çevrimde çalışır.", "cevrim_formulu": "4 + 3 × uzunluk"}
+  "ozel": [
+    {"ad": "dot4", "bicim": "R", "opcode": "0001011", "funct3": "000", "funct7": "0000000", "mimari": "hibrit", "cevrim": 1, "aciklama": "rd = a0·b0 + a1·b1 + a2·b2 + a3·b3. rs1 ve rs2'nin her biri 4 adet işaretli 8-bit sayı taşır (bayt 0 = en sağ, little-endian). Birikimsiz: toplama ayrı bir add ile eklenir; yalnızca 2 yazmaç okunur. Mevcut 32-bit çarpıcı 4 şeride bölünerek tek çevrimde yapılır (alt-kelime paralelliği, varsayımsal)."},
+    {"ad": "vdotm", "bicim": "R", "opcode": "0001011", "funct3": "001", "funct7": "0000000", "mimari": "cisc", "cevrim": "sabit kip: 3 + 3·n, yazmaç kipi: 4 + 3·n", "aciklama": "rd = Σ bellek[rs1+i] · bellek[rs2+i], i = 0..n−1 (işaretli baytlar). n: simulator.json → cisc.vdotm_uzunluk: 'sabit' (sabit_uzunluk, ör. 128) ya da 'yazmac' (rd'nin eski değeri, ikinci çevrimde aynı okuma kapısından okunur). Çok çevrimli: EX aşaması n eleman boyunca meşgul, boru hattı bekler."}
   ]
 }

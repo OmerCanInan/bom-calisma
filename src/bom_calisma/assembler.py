@@ -56,11 +56,13 @@ class Program:
     kaynak: list = field(default_factory=list)         # her komut için (satır no, asıl satır)
 
 
-# NE İŞE YARAR: komut_seti.json'daki temel komutları "ad → tanım" sözlüğüne çevirir.
-# KULLANAN: cevir.  İLERİDE: Adım 9'da ozel_hibrit (dot4) de buradan eklenecek.
-def komut_seti_yukle(dosya: Path = KOMUT_SETI) -> dict:
+# NE İŞE YARAR: komut_seti.json'daki komutları "ad → tanım" sözlüğüne çevirir.
+#   ozel=True (varsayılan): bizim eklediğimiz dot4 ve vdotm de dahil (Adım 9).
+#   ozel=False: yalnızca standart RV32I + mul (RARS karşılaştırması için).
+# KULLANAN: cevir, simülatör, testler.
+def komut_seti_yukle(dosya: Path = KOMUT_SETI, ozel: bool = True) -> dict:
     d = json.loads(dosya.read_text(encoding="utf-8"))
-    return {k["ad"]: k for k in d["temel"]}
+    return {k["ad"]: k for k in d["temel"] + (d.get("ozel", []) if ozel else [])}
 
 
 # ------------------------------------------------------------------ küçük okuyucular

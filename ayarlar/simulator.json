@@ -1,6 +1,6 @@
 {
-  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7; dallanma_tahmini: Adım 8.",
-  "surum": "1.3",
+  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7; dallanma_tahmini: Adım 8; cisc: Adım 9.",
+  "surum": "1.4",
   "bellek": {
     "yapi": "harvard",
     "yapi_notu": "Komut ve veri ayrı belleklerde, ikisi de 0 adresinden başlar. Bir çevrimde hem komut hem veri okunabilir.",
@@ -66,6 +66,15 @@
       "agirlik_bit": 8,
       "esik_formulu": "int(1.93 × gecmis_uzunlugu + 14)"
     }
+  },
+  "cisc": {
+    "vdotm_uzunluk": "sabit",
+    "secenekler": [
+      "sabit",
+      "yazmac"
+    ],
+    "sabit_uzunluk": 128,
+    "not": "sabit: uzunluk hep sabit_uzunluk, maliyet 3 + 3n. yazmac: uzunluk rd'nin eski değeri (ikinci çevrimde okunur), maliyet 4 + 3n; 64/256 boyut ölçümleri bu kiple yapılır."
   },
   "en_fazla_cevrim": 10000000
 }

@@ -21,6 +21,8 @@ en yavaş KOMUT kadar değil). Üç şey bu ideali bozar; simülatörün ölçt�
      IF'te tahmin edilen adresten. Tahmin yanlış çıkarsa bu 2 komut çöpe atılır → 2 çevrim ceza.
      Tahmin: yok (hep "alınmayacak") / 2-bit sayaç / perceptron (Adım 8, tahminci.py).
   3. Yapısal çakışma: Harvard bellek sayesinde yok (komut ve veri aynı çevrimde okunabilir).
+  4. Çok çevrimli komut (vdotm, CISC, Adım 9): EX aşaması 3 + 3n çevrim meşgul kalır; arkadaki
+     komutlar bekler, öndekiler (MEM, WB) bitmeye devam eder. Ölçü: ek_cevrim.
 
 Yazmaç dosyası çevrimin ilk yarısında yazılır, ikinci yarısında okunur: WB ile ID aynı çevrimde
 aynı yazmaca dokunursa ID yeni değeri görür.
@@ -33,12 +35,12 @@ from collections import Counter
 from ..assembler import Program, komut_seti_yukle
 from ..sayilar import isaretsiz32, sar32
 from .bellek import Istisna, KomutBellegi, VeriBellegi, ayarlar_yukle
-from .cekirdek import BOY, Sonuc, cozme_tablosu, cozumle, yurut
+from .cekirdek import BOY, Sonuc, cozme_tablosu, cozumle, vdotm_ayar, vdotm_hesapla, vdotm_maliyet, yurut
 from .tahminci import HedefTamponu, tahminci_olustur
 
 # Hangi komut grubu hangi kaynak yazmaçları okur (çakışma denetimi için)
 OKUNAN = {"R": (1, 1), "I-alu": (1, 0), "yükle": (1, 0), "sakla": (1, 1), "dallan": (1, 1),
-          "jalr": (1, 0), "jal": (0, 0), "lui": (0, 0), "auipc": (0, 0), "ecall": (0, 0)}
+          "jalr": (1, 0), "jal": (0, 0), "lui": (0, 0), "auipc": (0, 0), "ecall": (0, 0), "ozel": (1, 1)}
 
 
 # NE İŞE YARAR: Boru hattında ilerleyen bir komutun kaydı (aşamalar arası kayıtların içeriği).
@@ -73,6 +75,9 @@ class BoruHatti:
         # "yok" kipinde hedef tamponu da yok: Adım 6'daki davranışın birebir aynısı
         self.btb = None if self.tahminci.ad == "yok" else HedefTamponu(dt["hedef_tamponu"]["boyut"])
         self.kosullu = self.yanlis = 0          # çözülen koşullu dallanma / yanlış tahmin edilen
+        self.vdotm_kip, self.vdotm_sabit = vdotm_ayar(ay)
+        self.cok_kalan = None                    # çok çevrimli komutun (vdotm) EX'te kalan çevrimi
+        self.ek_cevrim = 0
         self.iz_tut = bh["iz"] if iz is None else iz
         self.en_fazla_cevrim = ay["en_fazla_cevrim"]
         self.komut = KomutBellegi(program.komutlar, ay["bellek"]["komut_bellegi_bayt"])
@@ -141,7 +146,27 @@ class BoruHatti:
         if ex is not None:
             if ex.istisna:                       # buraya geldiyse doğru yoldadır → gerçek hata
                 raise Istisna(ex.istisna, ex.pc)
-            if ex.ad != "ecall":
+            if ex.ad == "vdotm":                 # CISC: EX aşaması n eleman boyunca meşgul
+                if self.cok_kalan is None:       # ilk çevrim: işlenenleri al, işi yap, süreyi hesapla
+                    ex.r1 = self._islenen(ex.a["rs1"], ex.r1, mem, wb)
+                    ex.r2 = self._islenen(ex.a["rs2"], ex.r2, mem, wb)
+                    n = self.vdotm_sabit if self.vdotm_kip == "sabit" else \
+                        self._islenen(ex.a["rd"], self.x[ex.a["rd"]], mem, wb)   # 2. çevrimde aynı kapıdan
+                    ex.sonuc = vdotm_hesapla(self.veri, ex.r1, ex.r2, n, ex.pc)
+                    self.cok_kalan = vdotm_maliyet(n, self.vdotm_kip) - 1
+                if self.cok_kalan > 0:           # hâlâ meşgul: arkadakiler bekler, MEM'e kabarcık
+                    self.cok_kalan -= 1
+                    self.ek_cevrim += 1
+                    if self.iz_tut:
+                        self.iz.append({"cevrim": self.cevrim, "olay": "çok çevrim", "cope": [],
+                                        "IF": None, "ID": idk.pc if idk else None, "EX": ex.pc,
+                                        "MEM": mem.pc if mem else None, "WB": wb.pc if wb else None,
+                                        "no": {a: k.no for a, k in (("ID", idk), ("EX", ex), ("MEM", mem), ("WB", wb))
+                                               if k is not None}})
+                    self.mem_wb, self.ex_mem = mem, None
+                    return not self.bitti
+                self.cok_kalan = None            # son çevrim: normal akışla MEM'e geçer
+            elif ex.ad != "ecall":
                 ex.r1 = self._islenen(ex.a["rs1"], ex.r1, mem, wb)
                 ex.r2 = self._islenen(ex.a["rs2"], ex.r2, mem, wb)
                 ex.sonuc, gidilen = yurut(ex.ad, ex.a, ex.s, ex.pc, ex.r1, ex.r2)
@@ -165,6 +190,8 @@ class BoruHatti:
         if idk is not None and idk.istisna is None:
             o1, o2 = OKUNAN[idk.s["ad"]]
             kullanilan = [r for r, o in ((idk.a["rs1"], o1), (idk.a["rs2"], o2)) if o and r]
+            if idk.ad == "vdotm" and self.vdotm_kip == "yazmac" and idk.a["rd"]:
+                kullanilan.append(idk.a["rd"])      # uzunluk rd'den okunur
             if self.yonlendirme:
                 # load-use: EX'teki komut yükleme ve sonucunu bu komut istiyor → 1 çevrim bekle
                 bekle = ex is not None and ex.s["oku"] and any(ex.yazar(r) for r in kullanilan)
@@ -230,7 +257,8 @@ class BoruHatti:
         return Sonuc(list(self.x), self.pc, self.cevrim, self.tamamlanan, neden, self.dagilim,
                      self.bekleme, self.bosaltma, self.iz,
                      {"yontem": self.tahminci.ad, "kosullu": self.kosullu, "yanlis": self.yanlis,
-                      "isabet": 1 - self.yanlis / self.kosullu if self.kosullu else 1.0})
+                      "isabet": 1 - self.yanlis / self.kosullu if self.kosullu else 1.0},
+                     self.ek_cevrim)
 
 
 # NE İŞE YARAR: İzi ders kitabındaki boru hattı şeması olarak yazar: her GETİRME bir satır

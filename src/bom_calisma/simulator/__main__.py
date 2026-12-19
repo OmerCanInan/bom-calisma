@@ -45,7 +45,8 @@ def main() -> None:
         print(f"Tek çevrim : {tek.neden:<6} çevrim {tek.cevrim:>7}, komut {tek.komut_sayisi}, CPI {tek.cpi:.2f}")
     if boru:
         print(f"Boru hattı : {boru.neden:<6} çevrim {boru.cevrim:>7}, komut {boru.komut_sayisi}, CPI {boru.cpi:.2f}"
-              f"  (bekleme {boru.bekleme}, boşaltma {boru.bosaltma}, doldurma 4)")
+              f"  (bekleme {boru.bekleme}, boşaltma {boru.bosaltma}, doldurma 4"
+              + (f", çok çevrimli komut {boru.ek_cevrim}" if boru.ek_cevrim else "") + ")")
         t = boru.tahmin
         print(f"Tahmin     : {t['yontem']:<10} koşullu dallanma {t['kosullu']}, yanlış {t['yanlis']}, isabet %{100 * t['isabet']:.1f}")
     if tek and boru and tek.yazmaclar != boru.yazmaclar:

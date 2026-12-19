@@ -45,6 +45,8 @@ KONTROL = {
     0b0110111: dict(ad="lui",    yaz=1, b_imm=1, a_pc=0, oku=0, yazb=0, kaynak="alu",    dal=0, atla=None),
     0b0010111: dict(ad="auipc",  yaz=1, b_imm=1, a_pc=1, oku=0, yazb=0, kaynak="alu",    dal=0, atla=None),
     0b1110011: dict(ad="ecall",  yaz=0, b_imm=0, a_pc=0, oku=0, yazb=0, kaynak=None,     dal=0, atla=None),
+    # Adım 9: custom-0 alanı, bizim komutlarımız (dot4: hibrit, vdotm: CISC). R biçimi, 2 okuma kapısı.
+    0b0001011: dict(ad="ozel",   yaz=1, b_imm=0, a_pc=0, oku=0, yazb=0, kaynak="alu",    dal=0, atla=None),
 }
 
 # NE İŞE YARAR: ALU'nun yapabildiği işlemler. a ve b 32-bit işaretli; sonuç 32 bite sarılır.
@@ -61,6 +63,7 @@ ALU = {
     "slt":  lambda a, b: int(a < b),
     "sltu": lambda a, b: int(isaretsiz32(a) < isaretsiz32(b)),
     "mul":  lambda a, b: sar32(a * b),                         # alt 32 bit
+    "dot4": lambda a, b: dot4(a, b),                           # Adım 9: 4 şerit aynı çevrimde
     "b":    lambda a, b: b,                                    # lui: imm'i olduğu gibi geçir
 }
 # Komut adı → ALU işlemi (aynı ada sahip olanlar kendileri)
@@ -78,6 +81,42 @@ KOSUL = {
 # Yükleme/saklama boyu ve işareti
 BOY = {"lb": (1, True), "lh": (2, True), "lw": (4, True), "lbu": (1, False), "lhu": (2, False),
        "sb": (1, None), "sh": (2, None), "sw": (4, None)}
+
+
+# ------------------------------------------------------------------ Adım 9: özel komutlar
+# NE İŞE YARAR: dot4: iki yazmacın 4'er işaretli baytını karşılıklı çarpıp toplar.
+#   Bayt 0 en sağdaki (little-endian: bellekte en küçük adresteki sayı). Donanımda mevcut 32-bit
+#   çarpıcı 4 şeride bölünür (alt-kelime paralelliği); 4 çarpım aynı çevrimde.
+# KULLANAN: ALU["dot4"] (iki çekirdek).
+def dot4(a: int, b: int) -> int:
+    toplam = 0
+    for serit in range(4):
+        x = (a >> (8 * serit)) & 0xFF
+        y = (b >> (8 * serit)) & 0xFF
+        toplam += (x - 256 if x > 127 else x) * (y - 256 if y > 127 else y)
+    return sar32(toplam)
+
+
+# NE İŞE YARAR: vdotm ayarı: ("sabit" | "yazmac", sabit uzunluk). simulator.json → cisc.
+def vdotm_ayar(ay: dict) -> tuple:
+    c = ay.get("cisc", {"vdotm_uzunluk": "sabit", "sabit_uzunluk": 128})
+    return c["vdotm_uzunluk"], c["sabit_uzunluk"]
+
+
+# NE İŞE YARAR: vdotm'nin kaç çevrim süreceği. Her eleman 3 çevrim (oku, oku, çarp-topla) + hazırlık;
+#   yazmaç kipinde uzunluk ikinci çevrimde okunduğu için +1.
+def vdotm_maliyet(n: int, kip: str) -> int:
+    return (4 if kip == "yazmac" else 3) + 3 * n
+
+
+# NE İŞE YARAR: vdotm'nin işi: bellekteki iki işaretli bayt dizisinin çarp-toplamı (sıralayıcının yaptığı).
+def vdotm_hesapla(veri, adres1: int, adres2: int, n: int, pc: int) -> int:
+    if not 0 <= n <= 4096:
+        raise Istisna(f"vdotm: geçersiz uzunluk {n}", pc)
+    toplam = 0
+    for i in range(n):
+        toplam += veri.oku(adres1 + i, 1, True, pc) * veri.oku(adres2 + i, 1, True, pc)
+    return sar32(toplam)
 
 
 # ------------------------------------------------------------------ çözücü (ID)
@@ -170,6 +209,7 @@ class Sonuc:
     bosaltma: int = 0                # boru hattı: alınan dallanma/atlamada çöpe giden çevrim (Adım 6)
     iz: list = None                  # boru hattı: her çevrimde hangi aşamada hangi komut (Adım 6)
     tahmin: dict = None              # boru hattı: tahmin yöntemi, koşullu dallanma, yanlış tahmin, isabet (Adım 8)
+    ek_cevrim: int = 0               # çok çevrimli komutların (vdotm) fazladan çevrimleri (Adım 9)
 
     @property
     def cpi(self) -> float:
@@ -191,6 +231,8 @@ class Cekirdek:
         self.cevrim = 0
         self.komut_sayisi = 0
         self.dagilim = Counter()
+        self.ek_cevrim = 0
+        self.vdotm_kip, self.vdotm_sabit = vdotm_ayar(ay)
 
     # NE İŞE YARAR: ID aşaması (ortak fonksiyona yönlendirir).
     def cozumle(self, k: int) -> tuple:
@@ -207,6 +249,16 @@ class Cekirdek:
         if ad == "ecall":
             return False
         r1, r2 = self.x[a["rs1"]], self.x[a["rs2"]]
+        if ad == "vdotm":                                                 # CISC: çok çevrimli
+            n = self.vdotm_sabit if self.vdotm_kip == "sabit" else self.x[a["rd"]]
+            sonuc = vdotm_hesapla(self.veri, r1, r2, n, pc)
+            ek = vdotm_maliyet(n, self.vdotm_kip) - 1
+            self.cevrim += ek
+            self.ek_cevrim += ek
+            if a["rd"] != 0:
+                self.x[a["rd"]] = sonuc
+            self.pc = isaretsiz32(pc + 4)
+            return True
         sonuc, hedef = yurut(ad, a, s, pc, r1, r2)                        # EX
 
         okunan = None                                                     # MEM
@@ -230,4 +282,5 @@ class Cekirdek:
                     raise Istisna(f"çevrim sınırı aşıldı ({self.en_fazla_cevrim}); sonsuz döngü?", self.pc)
         except Istisna as e:
             neden = str(e)
-        return Sonuc(list(self.x), self.pc, self.cevrim, self.komut_sayisi, neden, self.dagilim)
+        return Sonuc(list(self.x), self.pc, self.cevrim, self.komut_sayisi, neden, self.dagilim,
+                     ek_cevrim=self.ek_cevrim)

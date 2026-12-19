@@ -14,9 +14,9 @@ Kurallar:
     der, sınıflandırma 503 döner). Sonra her çağrı ~0,1 sn.
   - Metin saklanmaz ve kayda yazılmaz (KVKK).
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
-  - Hesabı simülatör yapar: program/siniflandir_risc.asm, 5 aşamalı boru hattında (hesaplayan: "simulator",
-    cevrim_sayisi dolu). mimari "referans" ise ya da simülatör hata verirse Python referansı hesaplar.
-    Adım 9'a kadar "hibrit" ve "cisc" istekleri de RISC programıyla çalışır.
+  - Hesabı simülatör yapar: istenen mimarinin programı (program/siniflandir_<mimari>.asm), 5 aşamalı
+    boru hattında (hesaplayan: "simulator", cevrim_sayisi dolu). Varsayılan mimari "hibrit".
+    mimari "referans" ise ya da simülatör hata verirse Python referansı hesaplar.
 """
 
 import os
@@ -162,7 +162,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             sonuc, hesaplayan, cevrim = None, "referans", None
             if parca["sim"] is not None and istek.mimari != "referans":
                 try:
-                    sonuc = parca["sim"].siniflandir(x8)            # assembly programı, boru hattı
+                    sonuc = parca["sim"].siniflandir(x8, mimari=istek.mimari)   # assembly programı
                     hesaplayan, cevrim = "simulator", sonuc["cevrim"]
                 except Exception:
                     sonuc = None                                  # sözleşme: referansa geri düş
