@@ -12,7 +12,8 @@ Sözleşme: ayarlar/sozlesme.json  (istek, yanıt, hata kodları; VY ile ortak)
 Kurallar:
   - bge-m3 servis açılırken BİR KEZ, arka planda yüklenir (~30 sn; bu sürede /saglik "yukleniyor"
     der, sınıflandırma 503 döner). Sonra her çağrı ~0,1 sn.
-  - Metin saklanmaz ve kayda yazılmaz (KVKK).
+  - Metin saklanmaz ve kayda yazılmaz (KVKK). Hatalar servis penceresine metinsiz yazılır.
+  - Model ya da dönüşüm dosyasının boyutları yanlışsa servis hazır olmaz.
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
   - Hesabı simülatör yapar: istenen mimarinin programı (program/siniflandir_<mimari>.asm), 5 aşamalı
     boru hattında (hesaplayan: "simulator", cevrim_sayisi dolu). Varsayılan mimari "hibrit".
@@ -111,6 +112,8 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
                 parca["donusturucu"] = Donusturucu.yukle()
             if parca["model"] is None:
                 parca["model"] = Model.yukle()
+            parca["donusturucu"].denetle()
+            parca["model"].denetle()
             if simulatorlu:
                 parca["sim"] = SimulatorSiniflandirici(parca["model"])   # programı bir kez çevirir
             if parca["kodlayici"] is None:
@@ -118,6 +121,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             durum["hazir"] = True
         except Exception as e:                       # dosya yok, model indirilemedi vb.
             durum["sorun"] = f"{type(e).__name__}: {e}"
+            print(f"SERVİS HAZIR DEĞİL · {durum['sorun']}", flush=True)
 
     @asynccontextmanager
     async def yasam(_uygulama):
@@ -169,16 +173,19 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
                 try:
                     sonuc = parca["sim"].siniflandir(x8, mimari=istek.mimari)   # assembly programı
                     hesaplayan, cevrim = "simulator", sonuc["cevrim"]
-                except Exception:
-                    sonuc = None                                  # sözleşme: Python hesabına geri düş
+                except Exception as e:                            # sözleşme: Python hesabına geri düş
+                    sonuc = None                                  # simülatör metni hiç görmez, mesajı güvenle yazılır
+                    print(f"SİMÜLATÖR HATASI ({istek.mimari}) · {type(e).__name__}: {e} · Python hesabı kullanıldı",
+                          flush=True)
             if sonuc is None:
                 sonuc = siniflandir(parca["model"], x8)           # Python hesabı
             t4 = time.perf_counter()
             # Aşama süreleri standart Server-Timing başlığında (ms); JSON sözleşmesi değişmez (Adım 11).
             yanit.headers["Server-Timing"] = (f"bekleme;dur={1000 * (t1 - t0):.2f}, bge;dur={1000 * (t2 - t1):.2f}, "
                                               f"donusum;dur={1000 * (t3 - t2):.2f}, sim;dur={1000 * (t4 - t3):.2f}")
-        except Exception:
-            # Ayrıntı (metin içerebilir) dışarı verilmez.
+        except Exception as e:
+            # Mesaj metin içerebilir: pencereye yalnızca hatanın türü yazılır, cevaba hiçbir ayrıntı konmaz.
+            print(f"İÇ HATA · {type(e).__name__}", flush=True)
             return hata(istek.cagri_id, "ic_hata", "Sınıflandırma sırasında hata", 500)
         return {
             "cagri_id": istek.cagri_id,

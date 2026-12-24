@@ -7,6 +7,9 @@ tests/test_siniflandirma.py'de. bge-m3 yerine önbellekteki hazır vektörleri k
 saniyeler sürer ve ekran kartı gerekmez. Gerçek bge-m3 ile deneme için: tests/dene_servis.py
 """
 
+import contextlib
+import dataclasses
+import io
 import json
 import sys
 import time
@@ -149,16 +152,41 @@ with TestClient(olustur(yukleyici=bozuk_yukleyici, simulatorlu=False)) as istemc
     kontrol("bge-m3 yüklenemezse → 503 model_yok", r.status_code == 503 and r.json()["hata"]["kod"] == "model_yok")
 
 
+# ------------------------------------------------------------------ model dosyası bozuksa (belge 3.3.7)
+# Servisi verilen parçalarla açar; (sağlık durumu, servis penceresine yazılanlar) döner.
+def ac(**parcalar):
+    pencere = io.StringIO()
+    with contextlib.redirect_stdout(pencere):
+        with TestClient(olustur(kodlayici=onbellek_kodlayici, simulatorlu=False, **parcalar)) as ist:
+            return hazir_bekle(ist), pencere.getvalue()
+
+
+for ad, parcalar, aranan in (
+        ("ağırlıklar 18 x 64", {"model": dataclasses.replace(model, agirlik=model.agirlik[:, :64])}, "agirlik"),
+        ("sapma 17 tane", {"model": dataclasses.replace(model, sapma=model.sapma[:17])}, "sapma"),
+        ("risk 100'den büyük", {"model": dataclasses.replace(model, riskler=model.riskler + 50)}, "risk"),
+        ("sapma çok büyük, skor 32 bite sığmaz",
+         {"model": dataclasses.replace(model, sapma=np.full(18, 2 ** 31 - 1, dtype=np.int32))}, "32 bit"),
+        ("dönüşüm 64 yön", {"donusturucu": dataclasses.replace(d, yonler=d.yonler[:64])}, "yonler")):
+    durum_, yazi = ac(**parcalar)
+    kontrol(f"bozuk model ({ad}) → servis hazır olmuyor, nedeni pencerede yazıyor",
+            durum_ == "model_yok" and "SERVİS HAZIR DEĞİL" in yazi and aranan in yazi)
+
+
 # ------------------------------------------------------------------ hesap sırasında hata
 def patlayan(metin):
     raise RuntimeError("gizli metin: " + metin)
 
 
+pencere = io.StringIO()
 with TestClient(olustur(kodlayici=patlayan, simulatorlu=False)) as istemci:
     hazir_bekle(istemci)
-    r = istemci.post("/siniflandir", json={"cagri_id": "Z1", "metin": "özel sağlık bilgisi"})
+    with contextlib.redirect_stdout(pencere):
+        r = istemci.post("/siniflandir", json={"cagri_id": "Z1", "metin": "özel sağlık bilgisi"})
     kontrol("hesap hatası → 500 ic_hata, cagri_id korunur",
             r.status_code == 500 and r.json()["hata"]["kod"] == "ic_hata" and r.json()["cagri_id"] == "Z1")
     kontrol("hata mesajında metin sızmıyor", "özel sağlık" not in r.text)
+    kontrol("hatanın türü pencerede yazıyor, metin yazmıyor",
+            "RuntimeError" in pencere.getvalue() and "özel sağlık" not in pencere.getvalue())
 
 print("\nGerçek bge-m3 ile deneme: uv run python tests/dene_servis.py")

@@ -26,6 +26,7 @@ from .tam_sayi_islemleri import carp_topla_hizli, nicemle
 KOK = Path(__file__).resolve().parents[2]
 URETILEN = KOK / "veri" / "uretilen"
 MODEL_DOSYA = URETILEN / "siniflandirici.npz"
+HAM_BOYUT, BOYUT = 1024, 128      # bge-m3'ün çıktısı, işlemciye giden vektör
 
 
 # ------------------------------------------------------------------ 1. vektör hazırlığı
@@ -45,6 +46,16 @@ class Donusturucu:
         pca = np.load(URETILEN / "pca.npz")
         bilgi = json.loads((URETILEN / "vektor_bilgi.json").read_text(encoding="utf-8"))
         return cls(pca["ortalama"], pca["yonler"], float(bilgi["olcek"]))
+
+    # NE İŞE YARAR: Boyutlar yanlışsa nedenini söyleyen bir hata verir.
+    # KULLANAN: servis açılışı.
+    def denetle(self) -> None:
+        if self.ortalama.shape != (HAM_BOYUT,):
+            raise ValueError(f"ortalama {self.ortalama.shape}, beklenen ({HAM_BOYUT},)")
+        if self.yonler.shape != (BOYUT, HAM_BOYUT):
+            raise ValueError(f"yonler {self.yonler.shape}, beklenen ({BOYUT}, {HAM_BOYUT})")
+        if not self.olcek > 0:
+            raise ValueError(f"olcek {self.olcek}, sıfırdan büyük olmalı")
 
     # NE İŞE YARAR: 1024 -> 128 (PCA) ve uzunluğu 1 yapma; sonuç hâlâ ondalıklı.
     # KULLANAN: siniflandirici_egit (eğitim ondalıklı vektörle yapılır), vektore_cevir.
@@ -96,6 +107,21 @@ class Model:
         d = np.load(dosya)
         turler, riskler = _siniflar()
         return cls(turler, riskler, d["agirlik"], d["sapma"], str(d["kaynak"]), json.loads(str(d["egitim"])))
+
+
+    # NE İŞE YARAR: Dizilerin boyutu, türü ya da değerleri yanlışsa nedenini söyleyen bir hata verir.
+    # KULLANAN: servis açılışı.
+    def denetle(self) -> None:
+        n = len(self.turler)
+        for ad, dizi, boyut, tur in (("agirlik", self.agirlik, (n, BOYUT), np.int8),
+                                     ("sapma", self.sapma, (n,), np.int32)):
+            if dizi.shape != boyut or dizi.dtype != tur:
+                raise ValueError(f"{ad} {dizi.shape} {dizi.dtype}, beklenen {boyut} {np.dtype(tur)}")
+        if self.riskler.shape != (n,) or self.riskler.min() < 0 or self.riskler.max() > 100:
+            raise ValueError(f"risk puanları {n} tane ve 0-100 arasında olmalı")
+        en_buyuk = 127 * np.abs(self.agirlik.astype(np.int64)).sum(axis=1) + np.abs(self.sapma.astype(np.int64))
+        if en_buyuk.max() >= 2 ** 31:
+            raise ValueError("sapma çok büyük: skor 32 bite sığmayabilir")
 
 
 # NE İŞE YARAR: siniflar.json'dan 18 türün sabit sırasını ve risklerini okur.

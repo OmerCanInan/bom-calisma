@@ -10,6 +10,8 @@ Kanıtlar:
 Test bölümü (199 çağrı) kullanılmaz; yalnızca doğrulama bölümü.
 """
 
+import contextlib
+import io
 import json
 import re
 import shutil
@@ -175,8 +177,12 @@ with TestClient(olustur(kodlayici=kodlayici)) as ist:
         def bozuk(*_a, **_k):
             raise RuntimeError("simülatör bozuldu")
         siniflandirma.SimulatorSiniflandirici.siniflandir = bozuk
-        y = ist.post("/siniflandir", json={"cagri_id": "F", "metin": c0["metin"]}).json()
+        pencere = io.StringIO()
+        with contextlib.redirect_stdout(pencere):
+            y = ist.post("/siniflandir", json={"cagri_id": "F", "metin": c0["metin"]}).json()
     finally:
         siniflandirma.SimulatorSiniflandirici.siniflandir = asil
     kontrol("servis: simülatör hata verirse Python hesabına düşüyor (hesaplayan python, cevap yine doğru)",
             y["durum"] == "tamam" and y["hesaplayan"] == "python" and y["anlam_puani"] == beklenen["anlam_puani"])
+    kontrol("servis: simülatör hatasının nedeni pencerede yazıyor, çağrı metni yazmıyor",
+            "simülatör bozuldu" in pencere.getvalue() and c0["metin"] not in pencere.getvalue())
