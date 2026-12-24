@@ -1,6 +1,7 @@
 {
   "kaynak": "AI-6",
   "tarih": "2026-12-17T09:27:06",
+  "cagri_surumu": 3,
   "ayarlar": {
     "ogrenme_orani": 5.0,
     "tur_sayisi": 500,
@@ -13,6 +14,5 @@
     "agirlik": 27.05911387687392,
     "sapma": 5885.332883951124
   },
-  "kaydirma": 0,
-  "puan_formulu": "beklenen risk: Σ(e[k]·risk[k]) / Σe[k]"
+  "puan_formulu": "risk[kazanan]"
 }

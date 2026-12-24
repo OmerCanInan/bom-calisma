@@ -11,12 +11,12 @@ Ne işe yarar?
 Model dosyası (veri/uretilen/siniflandirici.npz) içindekiler:
   agirlik     18 x 128 int8   her olay türü için bir satır (sıra: veri/siniflar.json)
   sapma       18 int32        her türün başlangıç skoru
-  kaydirma    int             skor farkını tablo adımına çeviren sağa kaydırma miktarı
-  us_tablosu  256 int         e^(-fark) değerlerinin tam sayı karşılığı (işlemcide üs alma yok)
+  kaynak      metin           modeli kimin ürettiği
+  egitim      metin (JSON)    eğitim tarihi, çağrı kümesinin sürümü, eğitim ayarları
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -26,9 +26,6 @@ from .tam_sayi_islemleri import carp_topla_hizli, nicemle
 KOK = Path(__file__).resolve().parents[2]
 URETILEN = KOK / "veri" / "uretilen"
 MODEL_DOSYA = URETILEN / "siniflandirici.npz"
-
-TABLO_BOYU = 256  # üs tablosunun satır sayısı
-BIR = 256         # "1.0"ın tam sayı karşılığı: olasılıkları 0..256 arasında tutarız
 
 
 # ------------------------------------------------------------------ 1. vektör hazırlığı
@@ -75,19 +72,7 @@ class Donusturucu:
 
 
 # ------------------------------------------------------------------ 2. model
-# NE İŞE YARAR: e^(-d/8) değerlerini 256'lık tam sayı tablosu olarak hazırlar (işlemci üs alamaz).
-# KULLANAN: siniflandirici_egit, merkez_modeli.  İLERİDE: tablo simülatör belleğine yüklenir (Adım 7).
-def us_tablosu_uret(adim: float = 1 / 8) -> np.ndarray:
-    """tablo[d] = 256 x e^(-d x adim). d büyüdükçe değer küçülür, sonda 0'a iner.
-
-    Neden tablo? Olasılık hesabında e^x gerekiyor ama işlemcimiz üs alamaz.
-    256 değeri önceden hesaplayıp belleğe koyarız, işlemci sadece tablodan okur.
-    """
-    d = np.arange(TABLO_BOYU)
-    return np.round(BIR * np.exp(-d * adim)).astype(np.int64)
-
-
-# NE İŞE YARAR: Sınıflandırıcının bütün parçalarını (ağırlık, sapma, tablo, türler, riskler) bir arada tutar.
+# NE İŞE YARAR: Sınıflandırıcının bütün parçalarını (ağırlık, sapma, türler, riskler) bir arada tutar.
 # KULLANAN: siniflandirici_egit, siniflandir, testler.  İLERİDE: servis, simülatör (Adım 3, 7).
 @dataclass
 class Model:
@@ -95,15 +80,14 @@ class Model:
     riskler: np.ndarray    # (18,) 0..100
     agirlik: np.ndarray    # (18, 128) int8
     sapma: np.ndarray      # (18,) int32
-    kaydirma: int
-    us_tablosu: np.ndarray  # (256,)
     kaynak: str = ""        # "merkez (geçici)" ya da "AI-6"
+    egitim: dict = field(default_factory=dict)   # tarih, cagri_surumu, ayarlar
 
     # NE İŞE YARAR: Modeli veri/uretilen/siniflandirici.npz dosyasına yazar.
     # KULLANAN: siniflandirici_egit.
     def kaydet(self, dosya: Path = MODEL_DOSYA) -> None:
-        np.savez(dosya, agirlik=self.agirlik, sapma=self.sapma, kaydirma=self.kaydirma,
-                 us_tablosu=self.us_tablosu, kaynak=self.kaynak)
+        np.savez(dosya, agirlik=self.agirlik, sapma=self.sapma, kaynak=self.kaynak,
+                 egitim=json.dumps(self.egitim, ensure_ascii=False))
 
     # NE İŞE YARAR: Modeli siniflandirici.npz'den okur; türleri ve riskleri siniflar.json'dan alır.
     # KULLANAN: test_egitilmis_model.  İLERİDE: servis açılışı (Adım 3).
@@ -111,8 +95,7 @@ class Model:
     def yukle(cls, dosya: Path = MODEL_DOSYA) -> "Model":
         d = np.load(dosya)
         turler, riskler = _siniflar()
-        return cls(turler, riskler, d["agirlik"], d["sapma"], int(d["kaydirma"]),
-                   d["us_tablosu"], str(d["kaynak"]))
+        return cls(turler, riskler, d["agirlik"], d["sapma"], str(d["kaynak"]), json.loads(str(d["egitim"])))
 
 
 # NE İŞE YARAR: siniflar.json'dan 18 türün sabit sırasını ve risklerini okur.
@@ -139,8 +122,7 @@ def merkez_modeli() -> Model:
     for i, t in enumerate(turler):
         satirlar = K[[j for j, e in enumerate(etiket) if e == t]]
         W[i] = np.clip(np.round(satirlar.astype(np.float32).mean(axis=0)), -127, 127)
-    return Model(turler, riskler, W, np.zeros(len(turler), dtype=np.int32),
-                 kaydirma=8, us_tablosu=us_tablosu_uret(), kaynak="merkez (geçici)")
+    return Model(turler, riskler, W, np.zeros(len(turler), dtype=np.int32), kaynak="merkez (geçici)")
 
 
 # ------------------------------------------------------------------ 3. sınıflandırma
@@ -149,28 +131,15 @@ def merkez_modeli() -> Model:
 def siniflandir(model: Model, x8: np.ndarray) -> dict:
     """Tek çağrı: 8-bit vektör -> olay türü + anlam puanı. Her adım tam sayı.
 
-    a) 18 skor:      skor[k] = Σ agirlik[k][i] x x8[i] + sapma[k]
-    b) kazanan:      en yüksek skor
-    c) olasılıklar (softmax), tablo ile:
-                       fark[k] = (en_yuksek - skor[k]) >> kaydirma   (en fazla 255)
-                       e[k]    = us_tablosu[fark[k]]                 (kazanan için 256)
-       güven:          kazananın olasılığı = 256 x 256 / Σe          (0..256)
-    d) puan:         BEKLENEN RİSK = Σ(e[k] x risk[k]) / Σe          (0..100)
-                     Her türün riski, o türün olasılığıyla ağırlıklandırılır. Model kalp krizi
-                     ile nefes darlığı arasında kararsızsa ikisi de yüksek riskli olduğu için
-                     puan yüksek kalır; "acil_degil" (acil olmayan çağrı) baskınsa puan 0'a yaklaşır.
-                     Not: bu, VY'deki asılsızlık tahmininden (AI-2) ayrıdır.
-                     (Eski formül risk x güven, doğru bulunan kritik çağrıları SARI'ya
-                     düşürüyordu: 16 Aralık ölçümü, 107 KIRMIZI çağrıdan 81'i.)
+    a) 18 skor:   skor[k] = Σ agirlik[k][i] x x8[i] + sapma[k]
+    b) kazanan:   en yüksek skor (eşitlikte sırası küçük olan)
+    c) puan:      risk[kazanan]
+
+    Aynı türdeki bütün çağrılar aynı puanı alır. Aralarındaki farkı çağrı yönetim sistemi (VY) belirler.
     """
     skor = carp_topla_hizli(model.agirlik, x8) + model.sapma.astype(np.int64)
-    k = int(np.argmax(skor))  # eşitlikte küçük indeks kazanır (simülatör de öyle yapmalı)
-    fark = np.minimum((skor[k] - skor) >> model.kaydirma, TABLO_BOYU - 1)
-    toplam_e = int(model.us_tablosu[fark].sum())
-    guven = (BIR * BIR) // toplam_e
-    puan = int((model.us_tablosu[fark] * model.riskler).sum()) // toplam_e
-    return {"olay_turu": model.turler[k], "anlam_puani": puan, "guven": guven,
-            "skorlar": [int(s) for s in skor]}
+    k = int(np.argmax(skor))  # eşitlikte küçük indeks kazanır (assembly programları da öyle)
+    return {"olay_turu": model.turler[k], "anlam_puani": int(model.riskler[k]), "skorlar": [int(s) for s in skor]}
 
 
 # NE İŞE YARAR: Çok çağrıyı tek tek siniflandir'dan geçirir.

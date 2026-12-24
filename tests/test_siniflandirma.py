@@ -69,8 +69,7 @@ for c, x in DOG:
 n = len(DOG)
 kontrol(f"18 skorun hepsi Python ile birebir aynı ({ayni_skor}/{n} çağrı)", ayni_skor == n)
 kontrol(f"olay türü aynı ({ayni_tur}/{n})", ayni_tur == n)
-kontrol(f"puan aynı: assembly risk[kazanan] = Python beklenen risk, kaydırma 0 ({ayni_puan}/{n})", ayni_puan == n)
-kontrol("kaydırma 0 (puan kısa yolu yalnızca bu durumda geçerli)", model.kaydirma == 0)
+kontrol(f"puan aynı: assembly risk[kazanan] = Python ({ayni_puan}/{n})", ayni_puan == n)
 
 cev = [s["cevrim"] for s in olcum]
 kom = [s["komut"] for s in olcum]

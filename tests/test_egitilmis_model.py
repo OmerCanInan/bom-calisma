@@ -23,7 +23,7 @@ from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  #
 
 TABAN = 0.762      # en yakın örnek yöntemi (14 Aralık ölçümü)
 HEDEF = 0.80
-KRITIK_ESIK = 45
+KRITIK_ESIK = 75    # kritik çağrının puanı bunun altındaysa kaçırılmış sayılır (belge 3.3.1)
 
 
 def kontrol(ad, kosul):
@@ -41,6 +41,8 @@ model = Model.yukle()
 kontrol("model AI-6, 18 x 128 int8 ağırlık, 18 int32 sapma",
         model.kaynak == "AI-6" and model.agirlik.shape == (18, 128) and model.agirlik.dtype == np.int8
         and model.sapma.dtype == np.int32)
+kontrol("model dosyasında eğitim bilgisi var (tarih, çağrı kümesinin sürümü, ayarlar)",
+        {"tarih", "cagri_surumu", "ayarlar"} <= set(model.egitim))
 
 # ------------------------------------------------------------------ ham veriden kendi ölçümümüz
 cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]

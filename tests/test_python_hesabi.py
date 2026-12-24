@@ -15,7 +15,7 @@ sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.tam_sayi_islemleri import (bayt_oku, bayt_yaz, carp_topla, carp_topla_hizli,  # noqa: E402
                                  isaretsiz32, kelime_oku, kelime_yaz, nicemle, sar32)
-from bom_calisma.python_siniflandirici import Donusturucu, merkez_modeli, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, merkez_modeli, siniflandir  # noqa: E402
 
 
 def kontrol(ad, kosul):
@@ -60,6 +60,20 @@ sonuc = siniflandir(model, x)
 kontrol("sonuç: 18 skor, puan 0..100", len(sonuc["skorlar"]) == 18 and 0 <= sonuc["anlam_puani"] <= 100)
 kontrol("acil olmayan çağrı baskınsa puan düşük (< 15)", siniflandir(model, model.agirlik[17])["anlam_puani"] < 15)
 
+# puan = kazanan türün riski; diğer türlerin skoru ne kadar yakın olursa olsun puana karışmaz (belge 3.3.5)
+ornek = Model(["yangin", "kavga", "gurultu"], np.array([90, 60, 15]),
+              np.array([[12, 3, 15, -4], [9, -2, 14, 1], [-6, 8, 4, 10]], dtype=np.int8),
+              np.array([10, -3, 5], dtype=np.int32))
+vektor = np.array([10, -5, 20, 0], dtype=np.int8)
+s = siniflandir(ornek, vektor)
+kontrol("belgedeki elle çözülmüş örnek: skorlar 415, 377, -15; yangın, puan 90",
+        (s["skorlar"], s["olay_turu"], s["anlam_puani"]) == ([415, 377, -15], "yangin", 90))
+ornek.sapma[1] = 34            # kavga 414: yangından yalnızca 1 eksik
+s = siniflandir(ornek, vektor)
+kontrol("skor farkı 1 iken de puan kazananın riski (90)", s["skorlar"][1] == 414 and s["anlam_puani"] == 90)
+ornek.sapma[1] = 35            # kavga 415: eşit
+kontrol("eşit skorda sırası küçük olan kazanır (yangın, 90)", siniflandir(ornek, vektor)["anlam_puani"] == 90)
+
 # ------------------------------------------------------------------ uçtan uca ölçüm (önbellek varsa)
 onbellek = KOK / "veri" / "onbellek" / "ham_vektorler.npz"
 if not onbellek.exists():
@@ -81,4 +95,4 @@ i = dog[0]
 s = siniflandir(model, X8[0])
 print(f"\nÖrnek: {cag[i]['id']}  \"{cag[i]['metin'][:60]}...\"")
 print(f"  beklenen: {cag[i]['beklenen']['olay_turu']}  bulunan: {s['olay_turu']}  "
-      f"güven: {s['guven']}/256  puan: {s['anlam_puani']}")
+      f"puan: {s['anlam_puani']}")

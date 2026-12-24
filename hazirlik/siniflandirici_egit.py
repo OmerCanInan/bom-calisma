@@ -14,10 +14,8 @@ Ne yapar?
      yaklaştırılır, yanlışlıkla yüksek çıkan türlerin satırı biraz uzaklaştırılır.
      Bu, bütün çağrılar üzerinde TUR_SAYISI kez tekrarlanır.
   3. Ağırlıkları 8-bit'e, sapmaları 32-bit tam sayıya çevirir (işlemci yalnızca tam sayı bilir).
-  4. Olasılık tablosunun keskinliğini belirleyen "kaydirma" değerini seçer: doğrulama
-     bölümünde puanın rengi (KIRMIZI / TURUNCU / SARI) beklenen renkle en çok uyuşan ve
-     hiçbir KIRMIZI çağrıyı 45'in altına düşürmeyen değer.
-  5. Modelin nasıl üretildiğini (ayarlar, ölçekler, kaydirma) model_bilgi.json'a yazar.
+  4. Modelin nasıl üretildiğini (tarih, çağrı kümesinin sürümü, ayarlar, ölçekler) hem model
+     dosyasına hem model_bilgi.json'a yazar.
      Ölçüm SONUÇLARI bu dosyaya yazılmaz; onları tests/test_egitilmis_model.py kendisi hesaplar.
      Burada ekrana basılan ölçüm yalnızca bilgi içindir.
 """
@@ -32,7 +30,7 @@ import numpy as np
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK / "src"))
 
-from bom_calisma.python_siniflandirici import BIR, Donusturucu, Model, siniflandir, us_tablosu_uret  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 from bom_calisma.tam_sayi_islemleri import nicemle  # noqa: E402
 
 # ------------------------------------------------------------------ ayarlar
@@ -40,8 +38,7 @@ OGRENME_ORANI = 5.0   # 0,5 ile model yetersiz öğreniyordu (kayıp 0,81); 5 il
 TUR_SAYISI = 500
 L2 = 0.001            # ağırlıkların aşırı büyümesini cezalandırır (az örnekli türlerde ezberi önler)
 TOHUM = 112
-KAYDIRMA_ADAYLARI = range(0, 20)
-KRITIK_ESIK = 45      # KIRMIZI olması gereken çağrı bu puanın altına düşerse "kaçırıldı" sayılır
+KRITIK_ESIK = 75      # KIRMIZI olması gereken çağrı bu puanın altına düşerse "kaçırıldı" sayılır
 
 VERI = KOK / "veri"
 URETILEN = VERI / "uretilen"
@@ -57,7 +54,8 @@ def veri_hazirla(d: Donusturucu):
     indeks = {kod: i for i, kod in enumerate(turler)}
 
     kut = json.loads((VERI / "olay_kutuphanesi.json").read_text(encoding="utf-8"))["ornekler"]
-    cag = json.loads((VERI / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
+    veri = json.loads((VERI / "test_cagrilari.json").read_text(encoding="utf-8"))
+    cag = veri["cagrilar"]
     ham = np.load(VERI / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)
     ham_kut, ham_cag = ham[:len(kut)], ham[len(kut):]   # önbellekte ilk 52 satır kütüphane
 
@@ -67,7 +65,7 @@ def veri_hazirla(d: Donusturucu):
     y = np.array([indeks[o["olay_turu"]] for o in kut] + [indeks[cag[i]["beklenen"]["olay_turu"]] for i in egt])
 
     dog = [i for i, c in enumerate(cag) if c["bolum"] == "dogrulama"]
-    return turler, riskler, indeks, X, y, cag, dog, ham_cag
+    return turler, riskler, indeks, X, y, cag, dog, ham_cag, veri["surum"]
 
 
 # ------------------------------------------------------------------ 2. eğitim
@@ -114,27 +112,10 @@ def tam_sayiya_cevir(W, b, vektor_olcegi):
 
 
 # NE İŞE YARAR: Puanı renge çevirir: >= 75 KIRMIZI, >= 45 TURUNCU, değilse SARI.
-# KULLANAN: kaydirma_sec, olc.
+# KULLANAN: olc.
 def renk(puan):
     return "KIRMIZI" if puan >= 75 else "TURUNCU" if puan >= 45 else "SARI"
 
-
-# NE İŞE YARAR: Olasılık keskinliğini (kaydirma) puan renkleri en doğru çıkacak şekilde seçer.
-# KULLANAN: main.
-def kaydirma_sec(turler, riskler, W8, b32, X8, seviyeler):
-    """kaydirma küçüldükçe olasılıklar keskinleşir (kazanan türün riski öne çıkar),
-    büyüdükçe düzleşir (bütün türlerin ortalamasına yaklaşır). Doğrulama bölümünde puan
-    renginin beklenen renkle en çok uyuştuğu ve KIRMIZI kaçırmayan değer seçilir."""
-    tablo = us_tablosu_uret()
-    en_iyi = (None, -1.0)
-    for k in KAYDIRMA_ADAYLARI:
-        m = Model(turler, riskler, W8, b32, k, tablo, "AI-6")
-        puanlar = [siniflandir(m, x)["anlam_puani"] for x in X8]
-        kacan = sum(p < KRITIK_ESIK for p, s in zip(puanlar, seviyeler) if s == "KIRMIZI")
-        uyum = float(np.mean([renk(p) == s for p, s in zip(puanlar, seviyeler)]))
-        if kacan == 0 and uyum > en_iyi[1]:
-            en_iyi = (k, uyum)
-    return en_iyi
 
 
 # ------------------------------------------------------------------ 4. ölçüm
@@ -169,7 +150,6 @@ def olc(model, d, cag, dog, ham_cag, indeks, W, b):
         "renk_uyumu": round(float(renk_uyumu), 4),
         "kirmizi_sayisi": len(kirmizi),
         "kacirilan_kirmizi": kacan,
-        "ortalama_guven": round(float(np.mean([s["guven"] for s in sonuc])) / BIR, 3),
         "tur_bazinda": {t: f"{v[1]}/{v[0]}" for t, v in tur.items()},
     }
 
@@ -178,28 +158,24 @@ def olc(model, d, cag, dog, ham_cag, indeks, W, b):
 # KULLANAN: komut satırı (uv run python hazirlik/siniflandirici_egit.py).
 def main():
     d = Donusturucu.yukle()
-    turler, riskler, indeks, X, y, cag, dog, ham_cag = veri_hazirla(d)
+    turler, riskler, indeks, X, y, cag, dog, ham_cag, cagri_surumu = veri_hazirla(d)
     print(f"[1] Eğitim verisi: {len(y)} vektör")
 
     W, b, kayip = egit(X, y, len(turler))
     print(f"[2] Eğitim bitti ({TUR_SAYISI} tur, kayıp {kayip:.3f})")
 
     W8, b32, ao, so = tam_sayiya_cevir(W, b, d.olcek)
-    seviyeler = [cag[i]["beklenen"]["seviye"] for i in dog]
-    kaydirma, renk_uyumu = kaydirma_sec(turler, riskler, W8, b32, d.vektore_cevir(ham_cag[dog]), seviyeler)
-    print(f"[3] Tam sayıya çevrildi: ağırlık ölçeği {ao:.1f}, kaydirma {kaydirma} (renk uyumu %{100 * renk_uyumu:.1f})")
+    print(f"[3] Tam sayıya çevrildi: ağırlık ölçeği {ao:.1f}")
 
-    model = Model(turler, riskler, W8, b32, kaydirma, us_tablosu_uret(), "AI-6")
+    egitim = {"tarih": datetime.now().isoformat(timespec="seconds"), "cagri_surumu": cagri_surumu,
+              "ayarlar": {"ogrenme_orani": OGRENME_ORANI, "tur_sayisi": TUR_SAYISI, "l2": L2, "tohum": TOHUM,
+                          "sinif_agirligi": "dengeli"}}
+    model = Model(turler, riskler, W8, b32, "AI-6", egitim)
     model.kaydet(URETILEN / "siniflandirici.npz")
 
     o = olc(model, d, cag, dog, ham_cag, indeks, W, b)
-    bilgi = {
-        "kaynak": "AI-6", "tarih": datetime.now().isoformat(timespec="seconds"),
-        "ayarlar": {"ogrenme_orani": OGRENME_ORANI, "tur_sayisi": TUR_SAYISI, "l2": L2, "tohum": TOHUM,
-                    "sinif_agirligi": "dengeli"},
-        "olcek": {"vektor": d.olcek, "agirlik": ao, "sapma": so}, "kaydirma": kaydirma,
-        "puan_formulu": "beklenen risk: Σ(e[k]·risk[k]) / Σe[k]",
-    }
+    bilgi = {"kaynak": "AI-6", **egitim, "olcek": {"vektor": d.olcek, "agirlik": ao, "sapma": so},
+             "puan_formulu": "risk[kazanan]"}
     (URETILEN / "model_bilgi.json").write_text(json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"[4] Doğrulama ({o['cagri_sayisi']} çağrı): doğruluk %{100 * o['dogruluk']:.1f}, "
