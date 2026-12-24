@@ -13,7 +13,7 @@ from pathlib import Path
 from ..assembler import AssemblerHatasi, YAZMACLAR, cevir, komut_seti_yukle
 from .bellek import ayarlar_yukle
 from .boru_hatti import BoruHatti, sema
-from .cekirdek import Cekirdek
+from .tek_cevrimli_islemci import Cekirdek
 
 ADLAR = {n: ad for ad, n in YAZMACLAR.items() if not ad.startswith("x") and ad != "fp"}
 

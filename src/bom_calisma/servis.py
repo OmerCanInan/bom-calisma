@@ -16,7 +16,7 @@ Kurallar:
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
   - Hesabı simülatör yapar: istenen mimarinin programı (program/siniflandir_<mimari>.asm), 5 aşamalı
     boru hattında (hesaplayan: "simulator", cevrim_sayisi dolu). Varsayılan mimari "hibrit".
-    mimari "referans" ise ya da simülatör hata verirse Python referansı hesaplar.
+    mimari "python" ise ya da simülatör hata verirse Python hesaplar.
 """
 
 import os
@@ -32,7 +32,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
-from .referans import Donusturucu, Model, siniflandir
+from .python_siniflandirici import Donusturucu, Model, siniflandir
 from .simulator.siniflandirma import SimulatorSiniflandirici
 
 KOK = Path(__file__).resolve().parents[2]
@@ -50,7 +50,7 @@ class Istek(BaseModel):
     model_config = ConfigDict(extra="forbid")
     cagri_id: str
     metin: str
-    mimari: Literal["hibrit", "risc", "cisc", "referans"] = "hibrit"
+    mimari: Literal["hibrit", "risc", "cisc", "python"] = "hibrit"
 
 
 # NE İŞE YARAR: Sözleşmedeki hata cevabını tek yerden üretir (her hatada aynı biçim).
@@ -94,8 +94,8 @@ def bge_m3_yukle() -> Kodlayici:
 # ------------------------------------------------------------------ uygulama
 # NE İŞE YARAR: Servis uygulamasını kurar. Parçalar dışarıdan verilebilir (testler için);
 #               verilmezse gerçekleri yüklenir: bge-m3, PCA dosyası, eğitilmiş model, simülatör.
-#               simulatorlu=False: yalnızca Python referansı (Adım 3 testleri sözleşmeyi böyle sınar).
-# KULLANAN: main, tests/test_adim3.py
+#               simulatorlu=False: yalnızca Python hesabı (Adım 3 testleri sözleşmeyi böyle sınar).
+# KULLANAN: main, tests/test_servis.py
 def olustur(kodlayici: Optional[Kodlayici] = None,
             donusturucu: Optional[Donusturucu] = None,
             model: Optional[Model] = None,
@@ -164,15 +164,15 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             t2 = time.perf_counter()
             x8 = parca["donusturucu"].vektore_cevir(ham)           # 128 tam sayı (8-bit)
             t3 = time.perf_counter()
-            sonuc, hesaplayan, cevrim = None, "referans", None
-            if parca["sim"] is not None and istek.mimari != "referans":
+            sonuc, hesaplayan, cevrim = None, "python", None
+            if parca["sim"] is not None and istek.mimari != "python":
                 try:
                     sonuc = parca["sim"].siniflandir(x8, mimari=istek.mimari)   # assembly programı
                     hesaplayan, cevrim = "simulator", sonuc["cevrim"]
                 except Exception:
-                    sonuc = None                                  # sözleşme: referansa geri düş
+                    sonuc = None                                  # sözleşme: Python hesabına geri düş
             if sonuc is None:
-                sonuc = siniflandir(parca["model"], x8)           # Python referansı
+                sonuc = siniflandir(parca["model"], x8)           # Python hesabı
             t4 = time.perf_counter()
             # Aşama süreleri standart Server-Timing başlığında (ms); JSON sözleşmesi değişmez (Adım 11).
             yanit.headers["Server-Timing"] = (f"bekleme;dur={1000 * (t1 - t0):.2f}, bge;dur={1000 * (t2 - t1):.2f}, "

@@ -1,7 +1,7 @@
 # ============================================================================
 # risc_paketli.asm  —  karşılaştırma: paketli okuma, dot4 YOK (Adım 11, organizasyon katmanı)
 #
-# Python karşılığı: referans.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
+# Python karşılığı: python_siniflandirici.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
 #
 # Bellek yerleşimi (ayarlar/simulator.json → bellek.veri_yerlesimi; yükleyici doldurur):
 #      0  çağrı vektörü   128 × int8

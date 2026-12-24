@@ -1,4 +1,4 @@
-"""Python referans sınıflandırıcı: BOM'un işini işlemcinin yapacağı gibi, yalnızca TAM SAYILARLA yapar.
+"""Python sınıflandırıcı: BOM'un işini işlemcinin yapacağı gibi, yalnızca TAM SAYILARLA yapar.
 
 Akıştaki yeri:
   metin -> bge-m3 (1024 float) -> [vektore_cevir] PCA 128 -> 8-bit -> [siniflandir] 18 skor -> tür + puan
@@ -6,7 +6,7 @@ Akıştaki yeri:
 Ne işe yarar?
   1) Simülatör yazıldığında aynı girdiyle aynı sonucu vermeli (test T4). Ölçü bu dosyadır.
   2) 1000 / 10 bin çağrılık testlerde hızlı yol (simülatör yavaş).
-  3) Canlı sistemde simülatör hata verirse yedek (sözleşmede hesaplayan: "referans").
+  3) Canlı sistemde simülatör hata verirse yedek (sözleşmede hesaplayan: "python").
 
 Model dosyası (veri/uretilen/siniflandirici.npz) içindekiler:
   agirlik     18 x 128 int8   her olay türü için bir satır (sıra: veri/siniflar.json)
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .sayilar import carp_topla_hizli, nicemle
+from .tam_sayi_islemleri import carp_topla_hizli, nicemle
 
 KOK = Path(__file__).resolve().parents[2]
 URETILEN = KOK / "veri" / "uretilen"
@@ -33,7 +33,7 @@ BIR = 256         # "1.0"ın tam sayı karşılığı: olasılıkları 0..256 ar
 
 # ------------------------------------------------------------------ 1. vektör hazırlığı
 # NE İŞE YARAR: bge-m3'ün 1024 sayılık çıktısını işlemcinin anlayacağı 128 sayılık 8-bit vektöre çevirir.
-# KULLANAN: siniflandirici_egit, test_adim1, test_adim2.  İLERİDE: servis (Adım 3).
+# KULLANAN: siniflandirici_egit, test_python_hesabi, test_egitilmis_model.  İLERİDE: servis (Adım 3).
 @dataclass
 class Donusturucu:
     """bge-m3'ün 1024 boyutlu çıktısını 128 boyutlu 8-bit vektöre çevirir."""
@@ -106,7 +106,7 @@ class Model:
                  us_tablosu=self.us_tablosu, kaynak=self.kaynak)
 
     # NE İŞE YARAR: Modeli siniflandirici.npz'den okur; türleri ve riskleri siniflar.json'dan alır.
-    # KULLANAN: test_adim2.  İLERİDE: servis açılışı (Adım 3).
+    # KULLANAN: test_egitilmis_model.  İLERİDE: servis açılışı (Adım 3).
     @classmethod
     def yukle(cls, dosya: Path = MODEL_DOSYA) -> "Model":
         d = np.load(dosya)
@@ -123,7 +123,7 @@ def _siniflar():
 
 
 # NE İŞE YARAR: GEÇİCİ model: her türün ağırlığı o türün kütüphane örneklerinin ortalaması (eğitimsiz).
-# KULLANAN: yalnızca test_adim1.  Asıl model AI-6'dır (siniflandirici_egit).
+# KULLANAN: yalnızca test_python_hesabi.  Asıl model AI-6'dır (siniflandirici_egit).
 def merkez_modeli() -> Model:
     """GEÇİCİ model: AI-6 eğitilene kadar (Adım 2) kullanılır.
 

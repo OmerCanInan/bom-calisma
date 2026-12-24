@@ -1,6 +1,6 @@
 """Senaryolar (Adım 11): normal gün (1.000 çağrı) ve afet (10.000 çağrı).
 
-Çalıştırma (proje klasöründe):  uv run python -m bom_calisma.senaryo
+Çalıştırma (proje klasöründe):  uv run python -m bom_calisma.yuk_senaryolari
 
 Çağrılar yalnızca DOĞRULAMA bölümünden (200 çağrı) sabit tohumla, yerine koyarak çekilir:
   normal  1.000 çağrı, doğrulama bölümünün kendi dağılımı (KIRMIZI ≈ %53)
@@ -22,8 +22,8 @@ import time
 
 import numpy as np
 
-from .benchmark import Kosucu
-from .referans import Donusturucu, Model, siniflandir
+from .program_karsilastirma import Kosucu
+from .python_siniflandirici import Donusturucu, Model, siniflandir
 from .simulator.siniflandirma import KOK
 
 SONUC_DOSYA = KOK / "sonuclar" / "senaryolar.json"

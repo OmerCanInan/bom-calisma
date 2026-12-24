@@ -19,7 +19,7 @@ en yavaş KOMUT kadar değil). Üç şey bu ideali bozar; simülatörün ölçt�
      yönlendirmeyle bile kaçınılmazdır (load-use).
   2. Kontrol çakışması: dallanma EX'te çözülür. O ana kadar arkasından 2 komut getirilmiştir
      IF'te tahmin edilen adresten. Tahmin yanlış çıkarsa bu 2 komut çöpe atılır → 2 çevrim ceza.
-     Tahmin: yok (hep "alınmayacak") / 2-bit sayaç / perceptron (Adım 8, tahminci.py).
+     Tahmin: yok (hep "alınmayacak") / 2-bit sayaç / perceptron (Adım 8, dallanma_tahmini.py).
   3. Yapısal çakışma: Harvard bellek sayesinde yok (komut ve veri aynı çevrimde okunabilir).
   4. Çok çevrimli komut (vdotm, CISC, Adım 9): EX aşaması 3 + 3n çevrim meşgul kalır; arkadaki
      komutlar bekler, öndekiler (MEM, WB) bitmeye devam eder. Ölçü: ek_cevrim.
@@ -33,10 +33,10 @@ Doğruluk ölçütü: her program tek çevrimli çekirdekle AYNI sonucu vermeli;
 from collections import Counter
 
 from ..assembler import Program, komut_seti_yukle
-from ..sayilar import isaretsiz32, sar32
+from ..tam_sayi_islemleri import isaretsiz32, sar32
 from .bellek import Istisna, KomutBellegi, VeriBellegi, ayarlar_yukle
-from .cekirdek import BOY, Sonuc, cozme_tablosu, cozumle, vdotm_ayar, vdotm_hesapla, vdotm_maliyet, yurut
-from .tahminci import HedefTamponu, tahminci_olustur
+from .tek_cevrimli_islemci import BOY, Sonuc, cozme_tablosu, cozumle, vdotm_ayar, vdotm_hesapla, vdotm_maliyet, yurut
+from .dallanma_tahmini import HedefTamponu, tahminci_olustur
 
 # Hangi komut grubu hangi kaynak yazmaçları okur (çakışma denetimi için)
 OKUNAN = {"R": (1, 1), "I-alu": (1, 0), "yükle": (1, 0), "sakla": (1, 1), "dallan": (1, 1),

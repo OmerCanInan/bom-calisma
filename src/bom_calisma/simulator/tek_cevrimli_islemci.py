@@ -19,7 +19,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..assembler import Program, komut_seti_yukle
-from ..sayilar import isaretsiz32, sar32
+from ..tam_sayi_islemleri import isaretsiz32, sar32
 from .bellek import Istisna, KomutBellegi, VeriBellegi, ayarlar_yukle
 
 

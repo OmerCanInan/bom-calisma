@@ -13,10 +13,10 @@ from pathlib import Path
 import numpy as np
 
 from ..assembler import Program, cevir, komut_seti_yukle
-from ..referans import Model
+from ..python_siniflandirici import Model
 from .bellek import ayarlar_yukle
 from .boru_hatti import BoruHatti
-from .cekirdek import Cekirdek
+from .tek_cevrimli_islemci import Cekirdek
 
 KOK = Path(__file__).resolve().parents[3]
 PROGRAM_KLASORU = KOK / "program"

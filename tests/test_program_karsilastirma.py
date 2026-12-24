@@ -1,6 +1,6 @@
 """Adım 11 testleri: benchmark'ın karşılaştırma programları ve katman tablosu.
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim11.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_program_karsilastirma.py
 
 Kanıtlar:
   1. Yeni programlar (hibrit_acik, risc_int32, risc_paketli) 10 doğrulama çağrısında Python ile birebir.
@@ -17,8 +17,8 @@ KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.assembler import Program, cevir  # noqa: E402
-from bom_calisma.benchmark import Kosucu, dogrulama_vektorleri, olc  # noqa: E402
-from bom_calisma.referans import Model  # noqa: E402
+from bom_calisma.program_karsilastirma import Kosucu, dogrulama_vektorleri, olc  # noqa: E402
+from bom_calisma.python_siniflandirici import Model  # noqa: E402
 from bom_calisma.simulator import BoruHatti, Cekirdek  # noqa: E402
 
 HATA = 0
@@ -86,7 +86,7 @@ kontrol(f"assembly: döngü açma {h['komut']:,.0f} → {a['komut']:,.0f} komut,
         f"(bekleme {a['bekleme']:.0f})", a["cevrim"] < 0.75 * h["cevrim"] and a["bekleme"] == 0)
 
 # ------------------------------------------------------------------ 5. senaryoların kısayolu
-from bom_calisma.senaryo import dogrulama_cagrilari  # noqa: E402
+from bom_calisma.yuk_senaryolari import dogrulama_cagrilari  # noqa: E402
 iki_kez = all(k.calistir(m, CAG[i][1], True, "2bit")["cevrim"] == k.calistir(m, CAG[i][1], True, "2bit")["cevrim"]
               for m in ("risc", "hibrit_acik") for i in range(3))
 kontrol("senaryo kısayolu: aynı vektör aynı mimaride her seferinde aynı çevrimi veriyor (deterministik)", iki_kez)

@@ -1,7 +1,7 @@
 """AI-6 eğitimi: 18 olay türünü ayıran kendi sınıflandırıcımız (softmax lojistik regresyon).
 
 Akıştaki yeri:
-  vektor_hazirla.py (PCA) -> [bu betik] -> veri/uretilen/siniflandirici.npz -> referans.py / simülatör
+  vektor_hazirla.py (PCA) -> [bu betik] -> veri/uretilen/siniflandirici.npz -> python_siniflandirici.py / simülatör
 
 Çalıştırma (proje klasöründe, sistem açılmadan önce BİR KEZ):
   uv run python hazirlik/siniflandirici_egit.py
@@ -18,7 +18,7 @@ Ne yapar?
      bölümünde puanın rengi (KIRMIZI / TURUNCU / SARI) beklenen renkle en çok uyuşan ve
      hiçbir KIRMIZI çağrıyı 45'in altına düşürmeyen değer.
   5. Modelin nasıl üretildiğini (ayarlar, ölçekler, kaydirma) model_bilgi.json'a yazar.
-     Ölçüm SONUÇLARI bu dosyaya yazılmaz; onları tests/test_adim2.py kendisi hesaplar.
+     Ölçüm SONUÇLARI bu dosyaya yazılmaz; onları tests/test_egitilmis_model.py kendisi hesaplar.
      Burada ekrana basılan ölçüm yalnızca bilgi içindir.
 """
 
@@ -32,8 +32,8 @@ import numpy as np
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK / "src"))
 
-from bom_calisma.referans import BIR, Donusturucu, Model, siniflandir, us_tablosu_uret  # noqa: E402
-from bom_calisma.sayilar import nicemle  # noqa: E402
+from bom_calisma.python_siniflandirici import BIR, Donusturucu, Model, siniflandir, us_tablosu_uret  # noqa: E402
+from bom_calisma.tam_sayi_islemleri import nicemle  # noqa: E402
 
 # ------------------------------------------------------------------ ayarlar
 OGRENME_ORANI = 5.0   # 0,5 ile model yetersiz öğreniyordu (kayıp 0,81); 5 ile kayıp 0,36

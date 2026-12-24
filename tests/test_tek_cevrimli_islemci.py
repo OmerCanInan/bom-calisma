@@ -1,13 +1,13 @@
 """Adım 5 testleri: tek çevrimli işlemci (T1).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim5.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_tek_cevrimli_islemci.py
 
 Üç tür kanıt:
   1. Her komut grubu için küçük program, sonuçlar elle hesaplanmış.
   2. Aynı programlar RARS'ta da çalıştırılır, yazmaçlar birebir karşılaştırılır.
      (Java ya da araclar/rars1_6.jar yoksa bu kısım ATLANIR.)
   3. İstisnalar: hizasız erişim, bellek dışı, programın sonundan taşma, sonsuz döngü, geçersiz komut.
-Ayrıca: gerçek bir çağrının (T0059) bir satırlık çarp-toplamı simülatörde = Python referansı.
+Ayrıca: gerçek bir çağrının (T0059) bir satırlık çarp-toplamı simülatörde = Python hesabı.
 """
 
 import json
@@ -170,8 +170,8 @@ kontrol(f"1+2+…+100 = {x(s, 't1')}, çevrim {s.cevrim} (2 + 3×100 + 1 = 303),
         x(s, "t1") == 5050 and s.cevrim == 303 and s.cpi == 1)
 
 # ------------------------------------------------------------------ gerçek veri: bir satırlık çarp-topla (Adım 7'nin ön denemesi)
-from bom_calisma.referans import Donusturucu, Model  # noqa: E402
-from bom_calisma.sayilar import carp_topla  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model  # noqa: E402
+from bom_calisma.tam_sayi_islemleri import carp_topla  # noqa: E402
 
 cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
 ham = np.load(KOK / "veri" / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)

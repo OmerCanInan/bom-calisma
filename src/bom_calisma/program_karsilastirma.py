@@ -1,6 +1,6 @@
 """Benchmark (Adım 11): katman tablosu.
 
-Çalıştırma (proje klasöründe):  uv run python -m bom_calisma.benchmark  [--cagri 25]
+Çalıştırma (proje klasöründe):  uv run python -m bom_calisma.program_karsilastirma  [--cagri 25]
 
 Hocanın katman akışındaki her katmanda TEK bir değişiklik yapılır ve çevrime etkisi ölçülür.
 Her satır bir öncekinden yalnızca bir farkla ayrılır (zincir):
@@ -18,7 +18,7 @@ Ayrıca: mimari × tahminci matrisi (yok / 2bit / perceptron).
 
 Kurallar:
   - Yalnızca DOĞRULAMA bölümü çağrıları kullanılır (test bölümü Adım 11'in sonunda bir kez açılır).
-  - Her yapılandırmada her çağrının 18 skoru + türü + puanı Python referansıyla birebir aynı olmalı;
+  - Her yapılandırmada her çağrının 18 skoru + türü + puanı Python hesabıyla birebir aynı olmalı;
     değilse benchmark durur (yanlış ama hızlı bir program tabloya giremez).
   - Çevrim saniyeye çevrilmez (karar 19 Ara): tablo yalnızca çevrim ve komut sayısı verir.
 
@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 
 from .assembler import Program, cevir, komut_seti_yukle
-from .referans import Donusturucu, Model, siniflandir
+from .python_siniflandirici import Donusturucu, Model, siniflandir
 from .simulator.bellek import ayarlar_yukle
 from .simulator.boru_hatti import BoruHatti
 from .simulator.siniflandirma import KOK, PROGRAM_KLASORU, SimulatorSiniflandirici
@@ -136,7 +136,7 @@ def main() -> None:
     model = Model.yukle()
     k = Kosucu(model)
     cagrilar = dogrulama_vektorleri(arg.cagri)
-    print(f"Katman tablosu · {len(cagrilar)} doğrulama çağrısı · her yapılandırma Python referansıyla denetlenir\n")
+    print(f"Katman tablosu · {len(cagrilar)} doğrulama çağrısı · her yapılandırma Python hesabıyla denetlenir\n")
 
     onbellek = {}
 

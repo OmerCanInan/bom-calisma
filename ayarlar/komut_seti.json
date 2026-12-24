@@ -1,5 +1,5 @@
 {
-  "aciklama": "Simülatörün komut seti. 'temel': RISC-V RV32I + mul (RV32M), kodlamalar birebir standart; assembler bu dosyayı okur ve RARS ile karşılaştırılarak doğrulanır (tests/test_adim4.py). 'ozel': bizim eklediğimiz komutlar (Adım 9), RISC-V'nin özel komutlara ayırdığı custom-0 opcode alanında (0001011); RARS bunları tanımaz.",
+  "aciklama": "Simülatörün komut seti. 'temel': RISC-V RV32I + mul (RV32M), kodlamalar birebir standart; assembler bu dosyayı okur ve RARS ile karşılaştırılarak doğrulanır (tests/test_assembler.py). 'ozel': bizim eklediğimiz komutlar (Adım 9), RISC-V'nin özel komutlara ayırdığı custom-0 opcode alanında (0001011); RARS bunları tanımaz.",
   "surum": "1.1",
   "yazmac_sayisi": 32,
   "kelime_bit": 32,

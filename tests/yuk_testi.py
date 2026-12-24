@@ -4,15 +4,15 @@ KULLANIM:
   1. terminal:  uv run python -m bom_calisma.servis          ← "hazir" olana kadar bekle, açık bırak
   2. terminal:  uv run python tests/yuk_testi.py              ← 10.000 çağrı, afet senaryosu, hibrit (~1 saat)
                 uv run python tests/yuk_testi.py --n 200      ← kısa deneme (~1–2 dk)
-                seçenekler: --senaryo normal|afet   --mimari hibrit|risc|cisc|referans
+                seçenekler: --senaryo normal|afet   --mimari hibrit|risc|cisc|python
   Ctrl+C ile durdurulursa o ana kadarki sonuçlar yine kaydedilir.
 
-Ne yapar: Çağrıları senaryo.py ile AYNI şekilde seçer (doğrulama bölümü, tohum 112, afette KIRMIZI ×4),
+Ne yapar: Çağrıları yuk_senaryolari.py ile AYNI şekilde seçer (doğrulama bölümü, tohum 112, afette KIRMIZI ×4),
 her birini POST /siniflandir ile gönderir ve şunları ölçer:
   - istemcinin gördüğü süre (gönder → cevap), p50 / p95 / p99 / en çok
   - servisin Server-Timing başlığındaki aşamalar: bekleme, bge-m3, dönüşüm (PCA + int8), simülatör
   - doğruluk (beklenen etiketlerle): tür, renk, kaçan KIRMIZI
-  - toplam çevrim → senaryo.py'nin aynı senaryo için hesapladığı toplamla karşılaştırma
+  - toplam çevrim → yuk_senaryolari.py'nin aynı senaryo için hesapladığı toplamla karşılaştırma
 
 Gizlilik: Sonuç dosyasına metin yazılmaz; yalnızca çağrı kimliği, süreler ve sonuç.
 Çıktı: sonuclar/yuk_testi_<senaryo>_<mimari>.json
@@ -31,7 +31,7 @@ import httpx
 KOK = Path(__file__).resolve().parents[1]
 ADRES = "http://127.0.0.1:8100"
 TOHUM = 112
-SENARYO = {"normal": 1, "afet": 4}          # KIRMIZI ağırlığı (senaryo.py ile aynı)
+SENARYO = {"normal": 1, "afet": 4}          # KIRMIZI ağırlığı (yuk_senaryolari.py ile aynı)
 
 
 def seviye(risk: int) -> str:
@@ -57,7 +57,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Uçtan uca yük testi")
     ap.add_argument("--n", type=int, default=10_000)
     ap.add_argument("--senaryo", choices=list(SENARYO), default="afet")
-    ap.add_argument("--mimari", choices=["hibrit", "risc", "cisc", "referans"], default="hibrit")
+    ap.add_argument("--mimari", choices=["hibrit", "risc", "cisc", "python"], default="hibrit")
     arg = ap.parse_args()
 
     try:
@@ -135,7 +135,7 @@ def main() -> None:
         try:
             beklenen_cevrim = json.loads(snr.read_text(encoding="utf-8"))["senaryolar"][arg.senaryo]["mimari"][arg.mimari]["toplam_cevrim"]
             if json.loads(snr.read_text(encoding="utf-8"))["senaryolar"][arg.senaryo]["cagri"] == n:
-                print(f"   senaryo.py'nin hesabı: {beklenen_cevrim:,} çevrim → "
+                print(f"   yuk_senaryolari.py'nin hesabı: {beklenen_cevrim:,} çevrim → "
                       f"{'AYNI ✓' if beklenen_cevrim == toplam_cevrim else f'fark {toplam_cevrim - beklenen_cevrim:+,}'}")
         except KeyError:
             pass

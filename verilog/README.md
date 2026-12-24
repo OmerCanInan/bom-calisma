@@ -11,7 +11,7 @@ aynı programda yazmaçlar, bellek ve çevrim sayıları birebir aynı çıkmak 
 | `rtl/vdotm.v` | CISC komutunun durum makinesi | `vdotm_hesapla`, `vdotm_maliyet` |
 | `rtl/yazmac_dosyasi.v` | 32 yazmaç | `x` |
 | `rtl/komut_bellegi.v`, `rtl/veri_bellegi.v` | Harvard bellek (blok RAM) | `bellek.py` |
-| `rtl/hedef_tamponu.v`, `rtl/tahminci_*.v` | Dallanma tahmini | `tahminci.py` |
+| `rtl/hedef_tamponu.v`, `rtl/tahminci_*.v` | Dallanma tahmini | `dallanma_tahmini.py` |
 | `test/tb_islemci.v` | Testbench | |
 | `dogrula.py` | Python ile karşılaştırma | |
 | `sentez.py` | FPGA için MHz ve alan ölçümü | |

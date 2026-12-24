@@ -1,5 +1,5 @@
 // Çözücü (ID): 32-bit komuttan sabit sayıyı ve kontrol sinyallerini çıkarır.
-// Ders kitabındaki Control + ALU control + Imm Gen kutularının birleşimi; cekirdek.py'deki
+// Ders kitabındaki Control + ALU control + Imm Gen kutularının birleşimi; tek_cevrimli_islemci.py'deki
 // KONTROL tablosu + cozumle() fonksiyonunun karşılığı.
 `include "tanimlar.vh"
 

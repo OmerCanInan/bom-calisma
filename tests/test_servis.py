@@ -1,9 +1,9 @@
 """Adım 3 testleri: servis ve sözleşme (T13).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim3.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_servis.py
 
-Bu test servisin SÖZLEŞMESİNİ Python referansıyla sınar (simulatorlu=False); simülatör yolu
-tests/test_adim7.py'de. bge-m3 yerine önbellekteki hazır vektörleri kullanan bir kodlayıcı verilir; böylece test
+Bu test servisin SÖZLEŞMESİNİ Python hesabıyla sınar (simulatorlu=False); simülatör yolu
+tests/test_siniflandirma.py'de. bge-m3 yerine önbellekteki hazır vektörleri kullanan bir kodlayıcı verilir; böylece test
 saniyeler sürer ve ekran kartı gerekmez. Gerçek bge-m3 ile deneme için: tests/dene_servis.py
 """
 
@@ -19,7 +19,7 @@ sys.path.insert(0, str(KOK / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 from bom_calisma.servis import olustur  # noqa: E402
 
 
@@ -68,18 +68,18 @@ with TestClient(olustur(kodlayici=onbellek_kodlayici, simulatorlu=False)) as ist
     kontrol("cagri_id ve metin olduğu gibi geri geliyor", y["cagri_id"] == "T0059" and y["metin"] == c["metin"])
     kontrol(f"T0059 → nefes_darligi, puan 90 (gelen: {y['olay_turu']}, {y['anlam_puani']})",
             y["olay_turu"] == "nefes_darligi" and y["anlam_puani"] == 90)
-    kontrol("şimdilik hesaplayan referans, çevrim sayısı yok",
-            y["hesaplayan"] == "referans" and y["cevrim_sayisi"] is None)
+    kontrol("şimdilik hesaplayan python, çevrim sayısı yok",
+            y["hesaplayan"] == "python" and y["cevrim_sayisi"] is None)
     kontrol("olay türü 18 türden biri", y["olay_turu"] in model.turler)
 
-    # ---------------------------------------------------------- servis = referans
+    # ---------------------------------------------------------- servis = Python hesabı
     dog = [x for x in cag if x["bolum"] == "dogrulama"][:40]
     ayni = 0
     for x in dog:
         s = istemci.post("/siniflandir", json={"cagri_id": x["id"], "metin": x["metin"]}).json()
         r0 = siniflandir(model, d.vektore_cevir(sozluk[x["metin"]]))
         ayni += s["olay_turu"] == r0["olay_turu"] and s["anlam_puani"] == r0["anlam_puani"]
-    kontrol(f"servis sonucu Python referansıyla aynı ({ayni}/{len(dog)})", ayni == len(dog))
+    kontrol(f"servis sonucu Python hesabıyla aynı ({ayni}/{len(dog)})", ayni == len(dog))
 
     # ---------------------------------------------------------- hata durumları
     def hata_kodu(govde):

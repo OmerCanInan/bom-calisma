@@ -112,7 +112,7 @@ def pca_egit(X, k):
     return ort, Vt[:k], korunan
 
 
-# NE İŞE YARAR: Vektörleri k boyuta indirir ve uzunluğunu 1 yapar (referans.Donusturucu.kucult ile aynı).
+# NE İŞE YARAR: Vektörleri k boyuta indirir ve uzunluğunu 1 yapar (python_siniflandirici.Donusturucu.kucult ile aynı).
 # KULLANAN: main.
 def indir(X, ort, yonler):
     """1024 -> k, sonra boyca eşitle (her vektörün uzunluğu 1)."""

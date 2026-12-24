@@ -1,13 +1,13 @@
 """Son ölçüm (Adım 11): TEST bölümü (199 çağrı), BİR KEZ.
 
-Çalıştırma:  uv run python -m bom_calisma.son_olcum
+Çalıştırma:  uv run python -m bom_calisma.son_test_olcumu
 
 Kural: Test bölümü projenin hiçbir aşamasında ayar yapmak için kullanılmadı (tek istisna: 18 Ara'da
 T0007 bir kez yanlışlıkla sınıflandırıldı; hiçbir ayar değişmedi, Notion'da kayıtlı). Bu betik sistem
 dondurulduktan sonra çalıştırılır; sonucuna göre hiçbir şey değiştirilmez.
 
 Ne yapar: her test çağrısını servisin yolundan geçirir (önbellekteki bge-m3 vektörü → PCA + int8 →
-hibrit program, boru hattı, 2-bit), sonucu Python referansıyla birebir denetler, beklenen etiketlerle
+hibrit program, boru hattı, 2-bit), sonucu Python hesabıyla birebir denetler, beklenen etiketlerle
 karşılaştırır. Karşılaştırma için aynı ölçüler doğrulama bölümünde de hesaplanır.
 Metin yazdırılmaz; yanlışlar yalnızca kimlik ve etiketle listelenir.
 Çıktı: sonuclar/test_bolumu.json
@@ -18,8 +18,8 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .benchmark import Kosucu
-from .referans import Donusturucu, Model, siniflandir
+from .program_karsilastirma import Kosucu
+from .python_siniflandirici import Donusturucu, Model, siniflandir
 from .simulator.siniflandirma import KOK
 
 SONUC_DOSYA = KOK / "sonuclar" / "test_bolumu.json"

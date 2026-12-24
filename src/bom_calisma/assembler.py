@@ -8,7 +8,7 @@ Akıştaki yeri:
   2. geçiş: her komutu bit alanlarına yerleştir (etiketler artık biliniyor)
 
 Komut kodlamaları ayarlar/komut_seti.json'dan okunur; sonuç RARS ile birebir karşılaştırılır
-(tests/test_adim4.py).
+(tests/test_assembler.py).
 
 Bellek (Harvard taslağı): komutlar ve veri AYRI belleklerde, ikisi de 0 adresinden başlar.
 
@@ -252,7 +252,7 @@ def kodla(ad: str, isl: list, pc: int, etiketler: dict, ks: dict, satir_no: int)
 
 # ------------------------------------------------------------------ ana fonksiyon
 # NE İŞE YARAR: Bütün assembly metnini Program'a çevirir (iki geçiş).
-# KULLANAN: tests/test_adim4.py, komut satırı.  İLERİDE: simülatör ve servis (Adım 5–7).
+# KULLANAN: tests/test_assembler.py, komut satırı.  İLERİDE: simülatör ve servis (Adım 5–7).
 def cevir(metin: str, ks: dict = None) -> Program:
     ks = ks or komut_seti_yukle()
     p = Program()

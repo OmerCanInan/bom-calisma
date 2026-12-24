@@ -1,6 +1,6 @@
 """Adım 8 testleri: dallanma tahmini (T9).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim8.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_dallanma_tahmini.py
 
 Kanıtlar:
   1. "yok" kipi Adım 6–7'deki sayıları birebir verir (geriye uyum).
@@ -21,10 +21,10 @@ KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.assembler import cevir  # noqa: E402
-from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 from bom_calisma.simulator import BoruHatti, Cekirdek, ayarlar_yukle  # noqa: E402
 from bom_calisma.simulator.siniflandirma import SimulatorSiniflandirici  # noqa: E402
-from bom_calisma.simulator.tahminci import HedefTamponu, IkiBit, Perceptron  # noqa: E402
+from bom_calisma.simulator.dallanma_tahmini import HedefTamponu, IkiBit, Perceptron  # noqa: E402
 
 YONTEMLER = ("yok", "2bit", "perceptron")
 

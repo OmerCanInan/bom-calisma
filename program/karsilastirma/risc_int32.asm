@@ -1,7 +1,7 @@
 # ============================================================================
 # risc_int32.asm  —  karşılaştırma: RISC sürümü, veriler int32 (Adım 11, veri katmanı)
 #
-# Python karşılığı: referans.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
+# Python karşılığı: python_siniflandirici.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
 #
 # Fark: vektör ve ağırlıklar 1 yerine 4 bayt (aynı sayılar, işaret genişletilmiş).
 # Bellek yerleşimi (benchmark yükleyicisi doldurur; int8 alanlarıyla çakışmasın diye yukarıda):

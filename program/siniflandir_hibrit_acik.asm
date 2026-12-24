@@ -1,7 +1,7 @@
 # ============================================================================
 # siniflandir_hibrit_acik.asm  —  HİBRİT sürüm, iç döngü 4 kat açılmış (Adım 11)
 #
-# Python karşılığı: referans.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
+# Python karşılığı: python_siniflandirici.siniflandir()  (skor[k] = Σ w[k][i]·x[i] + sapma[k]; kazanan; puan = risk[kazanan])
 #
 # Bellek yerleşimi (ayarlar/simulator.json → bellek.veri_yerlesimi; yükleyici doldurur):
 #      0  çağrı vektörü   128 × int8

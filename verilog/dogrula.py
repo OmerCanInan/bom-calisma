@@ -27,7 +27,7 @@ KOK = BURASI.parent
 sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.assembler import Program, cevir  # noqa: E402
-from bom_calisma.referans import Donusturucu, Model  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model  # noqa: E402
 from bom_calisma.simulator import BoruHatti, ayarlar_yukle  # noqa: E402
 from bom_calisma.simulator.siniflandirma import PROGRAMLAR, SimulatorSiniflandirici  # noqa: E402
 

@@ -1,7 +1,7 @@
 # ============================================================================
 # siniflandir_cisc.asm  —  AI-6 sınıflandırıcısı, CISC sürümü (Adım 9)
 #
-# Python karşılığı: referans.siniflandir()
+# Python karşılığı: python_siniflandirici.siniflandir()
 #   skor[k] = Σ agirlik[k][i] · x[i] + sapma[k]      (k = 0..17, i = 0..127)
 #   kazanan = en büyük skor (eşitlikte küçük indeks)
 #   puan    = risk[kazanan]       (kaydırma 0'da beklenen risk = kazananın riski)

@@ -1,6 +1,6 @@
 """Adım 9 testleri: hibrit (dot4) ve CISC (vdotm), üç mimarinin karşılaştırması (T10).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim9.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_ozel_komutlar.py
 
 Kanıtlar:
   1. Kodlama: dot4 ve vdotm, custom-0 alanında (0001011) beklenen bitlerle kodlanıyor.
@@ -24,10 +24,10 @@ KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.assembler import YAZMACLAR, cevir  # noqa: E402
-from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
-from bom_calisma.sayilar import carp_topla  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.tam_sayi_islemleri import carp_topla  # noqa: E402
 from bom_calisma.simulator import BoruHatti, Cekirdek, ayarlar_yukle  # noqa: E402
-from bom_calisma.simulator.cekirdek import dot4  # noqa: E402
+from bom_calisma.simulator.tek_cevrimli_islemci import dot4  # noqa: E402
 from bom_calisma.simulator.siniflandirma import SimulatorSiniflandirici  # noqa: E402
 
 AY = ayarlar_yukle()

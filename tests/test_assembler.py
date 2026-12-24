@@ -1,6 +1,6 @@
 """Adım 4 testleri: komut seti ve assembler (T2).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim4.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_assembler.py
 
 Üç tür kanıt:
   1. Elle hesaplanmış kodlamalar (RISC-V belgesindeki bit düzeninden).
@@ -33,7 +33,7 @@ def tek(satir):
     return cevir(".text\n" + satir).komutlar
 
 
-ks = komut_seti_yukle(ozel=False)          # yalnızca standart komutlar; dot4/vdotm RARS'ta yok (test_adim9)
+ks = komut_seti_yukle(ozel=False)          # yalnızca standart komutlar; dot4/vdotm RARS'ta yok (test_ozel_komutlar)
 kontrol(f"komut_seti.json okunuyor ({len(ks)} temel komut)", len(ks) == 39)
 
 # ------------------------------------------------------------------ 1. elle hesaplanmış

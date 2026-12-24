@@ -1,7 +1,7 @@
 """Adım 2 testleri: eğitilmiş sınıflandırıcı (AI-6).
 
 Çalıştırma (proje klasöründe; önce hazirlik/siniflandirici_egit.py çalışmış olmalı):
-  uv run python tests/test_adim2.py
+  uv run python tests/test_egitilmis_model.py
 
 ÖNEMLİ: Bu test hiçbir sonucu hazır bir dosyadan okumaz. Her şeyi ham veriden ve modelin
 kendisinden (siniflandirici.npz) KENDİSİ hesaplar. Böylece eğitim betiği (ya da onu yazan
@@ -19,7 +19,7 @@ import numpy as np
 KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
-from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 
 TABAN = 0.762      # en yakın örnek yöntemi (14 Aralık ölçümü)
 HEDEF = 0.80

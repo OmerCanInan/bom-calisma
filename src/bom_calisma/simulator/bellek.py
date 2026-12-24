@@ -10,7 +10,7 @@ Hatalı erişim (sınır dışı, hizasız adres) işlemcide bir İSTİSNA'dır:
 import json
 from pathlib import Path
 
-from ..sayilar import bayt_oku, bayt_yaz, kelime_oku, kelime_yaz
+from ..tam_sayi_islemleri import bayt_oku, bayt_yaz, kelime_oku, kelime_yaz
 
 KOK = Path(__file__).resolve().parents[3]
 AYARLAR = KOK / "ayarlar" / "simulator.json"
@@ -25,13 +25,13 @@ class Istisna(Exception):
 
 
 # NE İŞE YARAR: simulator.json'u okur (bellek boyutları, veri yerleşimi, çevrim sınırı).
-# KULLANAN: KomutBellegi, VeriBellegi, cekirdek.  İLERİDE: Adım 7 programı veri yerleşimini buradan alır.
+# KULLANAN: KomutBellegi, VeriBellegi, tek_cevrimli_islemci.  İLERİDE: Adım 7 programı veri yerleşimini buradan alır.
 def ayarlar_yukle(dosya: Path = AYARLAR) -> dict:
     return json.loads(dosya.read_text(encoding="utf-8"))
 
 
 # NE İŞE YARAR: Komutları tutar; pc'ye göre komut getirir (IF aşaması).
-# KULLANAN: cekirdek.
+# KULLANAN: tek_cevrimli_islemci.
 class KomutBellegi:
     def __init__(self, komutlar: list, boyut: int):
         if 4 * len(komutlar) > boyut:
@@ -47,7 +47,7 @@ class KomutBellegi:
 
 
 # NE İŞE YARAR: Veriyi tutar; 1, 2 ve 4 baytlık okuma/yazma (lb/lh/lw, sb/sh/sw).
-# KULLANAN: cekirdek.  İLERİDE: Adım 7'de ağırlıklar ve çağrı vektörü buraya yüklenir.
+# KULLANAN: tek_cevrimli_islemci.  İLERİDE: Adım 7'de ağırlıklar ve çağrı vektörü buraya yüklenir.
 class VeriBellegi:
     def __init__(self, boyut: int, baslangic: bytes = b""):
         if len(baslangic) > boyut:

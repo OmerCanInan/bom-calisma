@@ -1,6 +1,6 @@
-"""Adım 1 testleri: sayılar ve referans sınıflandırıcı.
+"""Adım 1 testleri: sayılar ve Python sınıflandırıcı.
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim1.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_python_hesabi.py
 Her satır "TAMAM" ya da hata mesajı yazar. Sonda geçici modelin doğruluğunu ölçer.
 """
 
@@ -13,9 +13,9 @@ import numpy as np
 KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
-from bom_calisma.sayilar import (bayt_oku, bayt_yaz, carp_topla, carp_topla_hizli,  # noqa: E402
+from bom_calisma.tam_sayi_islemleri import (bayt_oku, bayt_yaz, carp_topla, carp_topla_hizli,  # noqa: E402
                                  isaretsiz32, kelime_oku, kelime_yaz, nicemle, sar32)
-from bom_calisma.referans import Donusturucu, merkez_modeli, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, merkez_modeli, siniflandir  # noqa: E402
 
 
 def kontrol(ad, kosul):
@@ -24,7 +24,7 @@ def kontrol(ad, kosul):
         sys.exit(1)
 
 
-# ------------------------------------------------------------------ sayilar.py
+# ------------------------------------------------------------------ tam_sayi_islemleri.py
 kontrol("32-bit taşma: en büyük + 1 = en küçük", sar32(2 ** 31 - 1 + 1) == -(2 ** 31))
 kontrol("32-bit: -1 değişmez", sar32(-1) == -1)
 kontrol("işaretsiz okuma: -1 -> 4294967295", isaretsiz32(-1) == 2 ** 32 - 1)
@@ -53,7 +53,7 @@ uc = np.full(128, 127, dtype=np.int8)
 kontrol("çarp-topla en kötü durum (127x127x128 = 2_064_512) 32 bite sığar",
         carp_topla(uc, uc) == 127 * 127 * 128)
 
-# ------------------------------------------------------------------ referans.py
+# ------------------------------------------------------------------ python_siniflandirici.py
 model = merkez_modeli()
 kontrol("model: 18 x 128 int8", model.agirlik.shape == (18, 128) and model.agirlik.dtype == np.int8)
 sonuc = siniflandir(model, x)

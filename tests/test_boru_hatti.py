@@ -1,6 +1,6 @@
 """Adım 6 testleri: 5 aşamalı boru hattı (T3).
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim6.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_boru_hatti.py
 
 Kanıtlar:
   1. Doğruluk: boru hattı her programda tek çevrimli çekirdekle AYNI yazmaç ve belleği bırakır.
@@ -9,7 +9,7 @@ Kanıtlar:
        çevrim = komut + 4 (doldurma) + bekleme + boşaltma
   3. Şema: load-use örneğinde ders kitabındaki tablo birebir çıkar.
   4. İstisna: yanlış yoldaki geçersiz komut hata vermez (çöpe gider); doğru yoldaki verir.
-Bu test Adım 6'nın davranışını sınar: dallanma tahmini KAPALI (tahmin="yok"). Tahmin: test_adim8.py.
+Bu test Adım 6'nın davranışını sınar: dallanma tahmini KAPALI (tahmin="yok"). Tahmin: test_dallanma_tahmini.py.
 """
 
 import json
@@ -151,8 +151,8 @@ kontrol("bekleme, çakışmanın algılandığı çevrimde (4: add ID'de, lw EX'
         [c["cevrim"] for c in b.iz if c["olay"] == "bekleme"] == [4])
 
 # ------------------------------------------------------------------ gerçek veri: bir satırlık çarp-topla
-from bom_calisma.referans import Donusturucu, Model  # noqa: E402
-from bom_calisma.sayilar import carp_topla  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model  # noqa: E402
+from bom_calisma.tam_sayi_islemleri import carp_topla  # noqa: E402
 
 cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
 ham = np.load(KOK / "veri" / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)

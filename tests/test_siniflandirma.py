@@ -1,12 +1,12 @@
 """Adım 7 testleri: sınıflandırıcının assembly programı (T4) ve servisin simülatöre geçişi.
 
-Çalıştırma (proje klasöründe):  uv run python tests/test_adim7.py
+Çalıştırma (proje klasöründe):  uv run python tests/test_siniflandirma.py
 
 Kanıtlar:
-  1. 25 doğrulama çağrısında simülatör (boru hattı) = Python referansı: 18 skorun hepsi, tür, puan.
+  1. 25 doğrulama çağrısında simülatör (boru hattı) = Python hesabı: 18 skorun hepsi, tür, puan.
   2. Tek çevrimli çekirdek de aynı sonucu verir; boru hattında bekleme 0 (sıralama işe yarıyor).
   3. RARS'ta aynı program aynı belleği bırakır (skorlar, kazanan, puan).  (java yoksa ATLANIR)
-  4. Servis hesabı simülatöre yaptırır; "referans" seçilirse ya da simülatör hata verirse Python hesaplar.
+  4. Servis hesabı simülatöre yaptırır; "python" seçilirse ya da simülatör hata verirse Python hesaplar.
 Test bölümü (199 çağrı) kullanılmaz; yalnızca doğrulama bölümü.
 """
 
@@ -26,7 +26,7 @@ sys.path.insert(0, str(KOK / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from bom_calisma.referans import Donusturucu, Model, siniflandir  # noqa: E402
+from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 from bom_calisma.servis import olustur  # noqa: E402
 from bom_calisma.simulator import ayarlar_yukle  # noqa: E402
 from bom_calisma.simulator.siniflandirma import PROGRAM_KLASORU, SimulatorSiniflandirici  # noqa: E402
@@ -161,9 +161,9 @@ with TestClient(olustur(kodlayici=kodlayici)) as ist:
         kontrol(f"servis: mimari '{mim}' kendi programıyla çalışıyor ({y['cevrim_sayisi']} çevrim)",
                 y["hesaplayan"] == "simulator" and y["cevrim_sayisi"] == b_mim["cevrim"]
                 and y["anlam_puani"] == beklenen["anlam_puani"])
-    y = ist.post("/siniflandir", json={"cagri_id": "R", "metin": c0["metin"], "mimari": "referans"}).json()
-    kontrol("servis: mimari 'referans' → Python hesaplar, çevrim yok",
-            y["hesaplayan"] == "referans" and y["cevrim_sayisi"] is None and y["anlam_puani"] == beklenen["anlam_puani"])
+    y = ist.post("/siniflandir", json={"cagri_id": "R", "metin": c0["metin"], "mimari": "python"}).json()
+    kontrol("servis: mimari 'python' → Python hesaplar, çevrim yok",
+            y["hesaplayan"] == "python" and y["cevrim_sayisi"] is None and y["anlam_puani"] == beklenen["anlam_puani"])
 
     t0 = time.perf_counter()
     for c, _ in DOG[:5]:
@@ -179,5 +179,5 @@ with TestClient(olustur(kodlayici=kodlayici)) as ist:
         y = ist.post("/siniflandir", json={"cagri_id": "F", "metin": c0["metin"]}).json()
     finally:
         siniflandirma.SimulatorSiniflandirici.siniflandir = asil
-    kontrol("servis: simülatör hata verirse Python referansına düşüyor (hesaplayan referans, cevap yine doğru)",
-            y["durum"] == "tamam" and y["hesaplayan"] == "referans" and y["anlam_puani"] == beklenen["anlam_puani"])
+    kontrol("servis: simülatör hata verirse Python hesabına düşüyor (hesaplayan python, cevap yine doğru)",
+            y["durum"] == "tamam" and y["hesaplayan"] == "python" and y["anlam_puani"] == beklenen["anlam_puani"])
