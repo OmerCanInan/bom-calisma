@@ -33,7 +33,7 @@ def tek(satir):
     return cevir(".text\n" + satir).komutlar
 
 
-ks = komut_seti_yukle(ozel=False)          # yalnızca standart komutlar; dot4/vdotm RARS'ta yok (test_ozel_komutlar)
+ks = komut_seti_yukle(ozel=False)          # yalnızca standart komutlar; dot4/noron RARS'ta yok (test_ozel_komutlar)
 kontrol(f"komut_seti.json okunuyor ({len(ks)} temel komut)", len(ks) == 39)
 
 # ------------------------------------------------------------------ 1. elle hesaplanmış

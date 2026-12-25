@@ -6,7 +6,7 @@ Kanıtlar:
   1. "yok" kipi Adım 6–7'deki sayıları birebir verir (geriye uyum).
   2. Tahmin sonucu DEĞİŞTİRMEZ, yalnızca süreyi: her yöntemde yazmaçlar tek çevrimle aynı.
   3. Elle hesap: 1+…+100 döngüsünde yalnızca 2 yanlış tahmin (ilk tur: tampon boş; son tur: çıkış).
-  4. Perceptron, 2-bit'in yapamadığını yapar: "bir alınır bir alınmaz" desenini öğrenir.
+  4. Sınırı: 2-bit sayaç "bir alınır bir alınmaz" desenini öğrenemez.
   5. Sınıflandırmada boşaltma ~4.600 → birkaç on; skorlar Python ile birebir aynı kalır.
 """
 
@@ -24,9 +24,9 @@ from bom_calisma.assembler import cevir  # noqa: E402
 from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
 from bom_calisma.simulator import BoruHatti, Cekirdek, ayarlar_yukle  # noqa: E402
 from bom_calisma.simulator.siniflandirma import SimulatorSiniflandirici  # noqa: E402
-from bom_calisma.simulator.dallanma_tahmini import HedefTamponu, IkiBit, Perceptron  # noqa: E402
+from bom_calisma.simulator.dallanma_tahmini import HedefTamponu, IkiBit  # noqa: E402
 
-YONTEMLER = ("yok", "2bit", "perceptron")
+YONTEMLER = ("yok", "2bit")
 
 
 def kontrol(ad, kosul):
@@ -58,11 +58,6 @@ t = HedefTamponu(4)
 t.yaz(0x10, 0x40, "dal")
 kontrol("hedef tamponu: aynı satıra düşen başka adres (0x00) eşleşmiyor (etiket denetimi)",
         t.bul(0x10) == (0x10, 0x40, "dal") and t.bul(0x00) is None)
-p = Perceptron(4, 12, 8)
-for i in range(2000):
-    p.guncelle(0, True)
-kontrol(f"perceptron: eşik {p.esik} (= 1,93·12 + 14), 8-bit ağırlıklar −128..127 içinde kalıyor",
-        p.esik == 37 and all(-128 <= w <= 127 for w in p.w[0]))
 ay = ayarlar_yukle()["dallanma_tahmini"]
 kontrol(f"simulator.json: varsayılan yöntem '{ay['yontem']}'", ay["yontem"] in ay["secenekler"])
 
@@ -77,7 +72,7 @@ DONGU = """
 b, ayni = kos(DONGU, "yok")
 kontrol(f"'yok' = Adım 6: 1+…+100 → çevrim {b.cevrim} (505), boşaltma {b.bosaltma} (198)",
         ayni and (b.cevrim, b.bosaltma) == (505, 198))
-for y in ("2bit", "perceptron"):
+for y in ("2bit",):
     b, ayni = kos(DONGU, y)
     kontrol(f"{y}: 1+…+100 → yanlış {b.tahmin['yanlis']} (ilk tur + çıkış), çevrim {b.cevrim} = 303+4+0+4",
             ayni and b.tahmin["yanlis"] == 2 and b.cevrim == 311)
@@ -105,11 +100,9 @@ DESEN = """
         bnez t0, d
         ecall"""
 sonuc = {y: kos(DESEN, y) for y in YONTEMLER}
-i2, ip = sonuc["2bit"][0].tahmin["isabet"], sonuc["perceptron"][0].tahmin["isabet"]
-kontrol(f"desen 'alınır, alınmaz, …': 2-bit isabet %{100 * i2:.1f}, perceptron %{100 * ip:.1f} (geçmişten öğreniyor)",
-        all(a for _, a in sonuc.values()) and i2 < 0.6 and ip > 0.95)
-kontrol(f"desende çevrim: yok {sonuc['yok'][0].cevrim}, 2-bit {sonuc['2bit'][0].cevrim}, perceptron {sonuc['perceptron'][0].cevrim}",
-        sonuc["perceptron"][0].cevrim < sonuc["2bit"][0].cevrim < sonuc["yok"][0].cevrim)
+i2 = sonuc["2bit"][0].tahmin["isabet"]
+kontrol(f"desen 'alınır, alınmaz, …': 2-bit isabet %{100 * i2:.1f}; sonuç yine aynı, çevrim tahminsizden az",
+        all(a for _, a in sonuc.values()) and i2 < 0.6 and sonuc["2bit"][0].cevrim < sonuc["yok"][0].cevrim)
 
 # ------------------------------------------------------------------ rastgele programlar: tahmin sonucu değiştirmez
 YAZ = ["t0", "t1", "t2", "a0", "a1", "a2"]
@@ -142,11 +135,11 @@ rng = random.Random(8)
 hepsi, toplam_kosullu = True, 0
 for _ in range(100):
     metin = rastgele_program(rng)
-    for y in ("2bit", "perceptron"):
+    for y in ("2bit",):
         b, ayni = kos(metin, y)
         hepsi &= ayni
         toplam_kosullu += b.tahmin["kosullu"]
-kontrol(f"100 rastgele program × 2 yöntem: sonuçlar tek çevrimle birebir aynı ({toplam_kosullu} koşullu dallanma)",
+kontrol(f"100 rastgele program, 2-bit: sonuçlar tek çevrimle birebir aynı ({toplam_kosullu} koşullu dallanma)",
         hepsi and toplam_kosullu > 0)
 
 # ------------------------------------------------------------------ sınıflandırma (doğrulama bölümü)
@@ -158,7 +151,7 @@ DOG = [(c, d.vektore_cevir(ham[52 + j])) for j, c in enumerate(cag) if c["bolum"
 
 ozet = {}
 for y in YONTEMLER:
-    sonuclar = [sim.siniflandir(x, tahmin=y) for _, x in DOG]
+    sonuclar = [sim.siniflandir(x, tahmin=y, mimari="risc") for _, x in DOG]
     ayni = all(s["skorlar"] == siniflandir(model, x)["skorlar"] for s, (_, x) in zip(sonuclar, DOG))
     ozet[y] = (np.mean([s["cevrim"] for s in sonuclar]), np.mean([s["bosaltma"] for s in sonuclar]),
                np.mean([s["tahmin"]["isabet"] for s in sonuclar]))

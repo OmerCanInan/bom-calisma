@@ -1,9 +1,10 @@
-"""Adım 7 testleri: sınıflandırıcının assembly programı (T4) ve servisin simülatöre geçişi.
+"""Sınıflandırma testleri: üç assembly programı ve servisin simülatörü kullanması.
 
 Çalıştırma (proje klasöründe):  uv run python tests/test_siniflandirma.py
 
 Kanıtlar:
-  1. 25 doğrulama çağrısında simülatör (boru hattı) = Python hesabı: 18 skorun hepsi, tür, puan.
+  1. 25 doğrulama çağrısında üç program (boru hattı) = Python hesabı: 18 skorun hepsi, tür, puan.
+     Ağırlık kopyası: çağrılar arasında korunur; atlanırsa ya da eskirse açılış sınaması yakalar.
   2. Tek çevrimli çekirdek de aynı sonucu verir; boru hattında bekleme 0 (sıralama işe yarıyor).
   3. RARS'ta aynı program aynı belleği bırakır (skorlar, kazanan, puan).  (java yoksa ATLANIR)
   4. Servis hesabı simülatöre yaptırır; "python" seçilirse ya da simülatör hata verirse Python hesaplar.
@@ -11,6 +12,7 @@ Test bölümü (199 çağrı) kullanılmaz; yalnızca doğrulama bölümü.
 """
 
 import contextlib
+import dataclasses
 import io
 import json
 import re
@@ -55,15 +57,15 @@ cakisma = [a for (a, va), (b, vb) in zip(yer, yer[1:]) if va["adres"] + va["bayt
 liste = ", ".join(f"{a}@{v['adres']}" for a, v in yer)
 kontrol(f"veri yerleşimi çakışmıyor ve belleğe sığıyor ({liste})",
         not cakisma and yer[-1][1]["adres"] + yer[-1][1]["bayt"] <= ay["bellek"]["veri_bellegi_bayt"])
-kontrol(f"program komut belleğine sığıyor ({4 * len(sim.program.komutlar)} / {ay['bellek']['komut_bellegi_bayt']} bayt)",
-        4 * len(sim.program.komutlar) <= ay["bellek"]["komut_bellegi_bayt"])
+kontrol(f"üç program komut belleğine sığıyor ({', '.join(f'{m} {4 * len(p.komutlar)}' for m, p in sim.programlar.items())} bayt)",
+        all(4 * len(p.komutlar) <= ay["bellek"]["komut_bellegi_bayt"] for p in sim.programlar.values()))
 
-# ------------------------------------------------------------------ 1. simülatör = Python (25 çağrı)
+# ------------------------------------------------------------------ 1. simülatör = Python (25 çağrı), standart program
 ayni_skor = ayni_tur = ayni_puan = 0
 olcum = []
 for c, x in DOG:
     r = siniflandir(model, x)
-    s = sim.siniflandir(x)
+    s = sim.siniflandir(x, mimari="risc")
     ayni_skor += s["skorlar"] == r["skorlar"]
     ayni_tur += s["olay_turu"] == r["olay_turu"]
     ayni_puan += s["anlam_puani"] == r["anlam_puani"]
@@ -82,9 +84,65 @@ print(f"       çağrı başına: komut {min(kom)}–{max(kom)}, çevrim {min(ce
       f"CPI {np.mean([a / b for a, b in zip(cev, kom)]):.3f}, boşaltma ort. {np.mean([s['bosaltma'] for s in olcum]):.0f}")
 
 for c, x in DOG[:3]:
-    t = sim.siniflandir(x, cekirdek="tek")
+    t = sim.siniflandir(x, cekirdek="tek", mimari="risc")
     kontrol(f"{c['id']}: tek çevrimli çekirdek de aynı skorlar, çevrim = komut = {t['cevrim']}",
             t["skorlar"] == siniflandir(model, x)["skorlar"] and t["cevrim"] == t["komut"] and t["bekleme"] == 0)
+
+# ------------------------------------------------------------------ üç program: aynı sonuç, farklı süre
+ort = {}
+for mim in ("risc", "hibrit", "noron"):
+    S = [sim.siniflandir(x, mimari=mim) for _, x in DOG]
+    ayni = sum(s["skorlar"] == siniflandir(model, x)["skorlar"] and s["olay_turu"] == siniflandir(model, x)["olay_turu"]
+               and s["anlam_puani"] == siniflandir(model, x)["anlam_puani"] for s, (_, x) in zip(S, DOG))
+    ort[mim] = {k: float(np.mean([s[k] for s in S])) for k in ("cevrim", "komut", "bekleme", "bellek_okuma", "agirlik_okuma")}
+    o = ort[mim]
+    kontrol(f"{mim:<6}: 18 skor + tür + puan Python ile aynı ({ayni}/{n}); {o['komut']:,.0f} komut, {o['cevrim']:,.0f} çevrim, "
+            f"{o['bellek_okuma']:,.0f} veri okuması", ayni == n and o["bekleme"] == 0)
+kontrol(f"K5: satır nöronlu program standarttan en az 2 kat hızlı (×{ort['risc']['cevrim'] / ort['noron']['cevrim']:.1f})",
+        ort["risc"]["cevrim"] >= 2 * ort["noron"]["cevrim"])
+kontrol(f"K6: satır nöronlu program dört çarpımlıdan hızlı (×{ort['hibrit']['cevrim'] / ort['noron']['cevrim']:.1f}), sonuç aynı",
+        ort["noron"]["cevrim"] < ort["hibrit"]["cevrim"])
+kontrol(f"bellek erişimi: 18 tür × 32 paket ağırlık artık veri belleğinden okunmuyor "
+        f"({ort['hibrit']['bellek_okuma']:.0f} → {ort['noron']['bellek_okuma']:.0f})",
+        ort["hibrit"]["bellek_okuma"] - ort["noron"]["bellek_okuma"] == 576 == ort["noron"]["agirlik_okuma"])
+c, x = DOG[0]
+kontrol("satır nöronlu program tek çevrimli işlemcide de aynı skorlar",
+        sim.siniflandir(x, cekirdek="tek", mimari="noron")["skorlar"] == siniflandir(model, x)["skorlar"])
+
+# ------------------------------------------------------------------ eşit skor: sırası küçük olan seçilir (belge 3.11)
+esit = dataclasses.replace(model, agirlik=model.agirlik.copy(), sapma=model.sapma.copy())
+kaz = model.turler.index(siniflandir(model, x)["olay_turu"])
+esit.agirlik[2], esit.sapma[2] = esit.agirlik[kaz], esit.sapma[kaz]
+esit.agirlik[16], esit.sapma[16] = esit.agirlik[kaz], esit.sapma[kaz]
+sim_e = SimulatorSiniflandirici(esit)
+kontrol("eşit skorda üç programda da sırası küçük olan tür seçiliyor",
+        all(sim_e.siniflandir(x, mimari=m)["olay_turu"] == model.turler[min(2, kaz)] for m in ("risc", "hibrit", "noron")))
+
+# ------------------------------------------------------------------ ağırlık kopyası (belge 3.7.5)
+kontrol(f"kopyalama programı açılışta bir kez çalışıyor ({sim.kopyalama_cevrimi:,} çevrim) ve kopya ağırlıklarla aynı",
+        bytes(sim.agirlik.bayt[256:2560]) == model.agirlik.tobytes())
+
+
+class Kopyasiz(SimulatorSiniflandirici):
+    def _agirliklari_kopyala(self):
+        return 0
+
+
+try:
+    Kopyasiz(model)
+    yakalandi = False
+except RuntimeError as e:
+    yakalandi = "ağırlık kopyası" in str(e)
+kontrol("kopyalama bilerek atlanınca açılış sınaması yakalıyor", yakalandi)
+eski = sim.agirlik.bayt[300]
+sim.agirlik.bayt[300] ^= 1
+try:
+    sim._kopyayi_sina()
+    yakalandi = False
+except RuntimeError:
+    yakalandi = True
+sim.agirlik.bayt[300] = eski
+kontrol("kopyada tek bir bit bile farklıysa sınama yakalıyor", yakalandi)
 
 # ------------------------------------------------------------------ 3. RARS
 java = shutil.which("java")
@@ -126,7 +184,7 @@ else:
                                   f"{a:#x}-{a + 68:#x}", f"{b:#x}-{b + 4:#x}", str(f)],
                                  capture_output=True, text=True, timeout=120).stdout
             m = rars_bellek(out)
-            s = sim.siniflandir(x)
+            s = sim.siniflandir(x, mimari="risc")
             beklenen = s["skorlar"] + [model.turler.index(s["olay_turu"]), s["anlam_puani"]]
             kontrol(f"RARS {c['id']}: 18 skor + kazanan + puan bellekte birebir aynı",
                     m[:18] == s["skorlar"] and m[-2:] == beklenen[-2:] or print("       RARS:", m[:6], "…", out[-300:]))
@@ -152,11 +210,11 @@ c0, x0 = next((c, x) for c, x in DOG if c["id"] == "T0059")
 with TestClient(olustur(kodlayici=kodlayici)) as ist:
     hazir_bekle(ist)
     y = ist.post("/siniflandir", json={"cagri_id": c0["id"], "metin": c0["metin"]}).json()
-    beklenen = sim.siniflandir(x0, mimari="hibrit")            # sözleşme: varsayılan mimari hibrit
-    kontrol(f"servis (varsayılan = hibrit): hesaplayan simulator, çevrim {y.get('cevrim_sayisi')}, {y.get('olay_turu')} / {y.get('anlam_puani')}",
+    beklenen = sim.siniflandir(x0, mimari="noron")            # sözleşme: varsayılan satır nöronlu program
+    kontrol(f"servis (varsayılan = noron): hesaplayan simulator, çevrim {y.get('cevrim_sayisi')}, {y.get('olay_turu')} / {y.get('anlam_puani')}",
             y["hesaplayan"] == "simulator" and y["cevrim_sayisi"] == beklenen["cevrim"]
             and (y["olay_turu"], y["anlam_puani"]) == (beklenen["olay_turu"], beklenen["anlam_puani"]))
-    for mim in ("hibrit", "cisc", "risc"):
+    for mim in ("noron", "hibrit", "risc"):
         y = ist.post("/siniflandir", json={"cagri_id": "M", "metin": c0["metin"], "mimari": mim}).json()
         b_mim = sim.siniflandir(x0, mimari=mim)
         kontrol(f"servis: mimari '{mim}' kendi programıyla çalışıyor ({y['cevrim_sayisi']} çevrim)",

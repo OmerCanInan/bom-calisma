@@ -1,38 +1,30 @@
-"""Adım 9 testleri: hibrit (dot4) ve CISC (vdotm), üç mimarinin karşılaştırması (T10).
+"""Özel komutların testleri: dot4 ve noron (satır nöronu). Belge: 3.6.2, 3.7, 3.9.2, 3.11.
 
 Çalıştırma (proje klasöründe):  uv run python tests/test_ozel_komutlar.py
 
 Kanıtlar:
-  1. Kodlama: dot4 ve vdotm, custom-0 alanında (0001011) beklenen bitlerle kodlanıyor.
-  2. dot4 ALU işlemi: 4 işaretli baytın çarp-toplamı (sınır değerleri dahil).
-  3. vdotm: doğru toplam, doğru maliyet (sabit 3 + 3n, yazmaç 4 + 3n), boru hattında çakışmalar doğru.
-  4. Tek çevrim = boru hattı (rastgele programlar, dot4 ve vdotm dahil).
-  5. Sınıflandırma: üç mimari, 25 doğrulama çağrısında 18 skor Python ile birebir; hız karşılaştırması.
-  6. Paketleme dot4 olmadan işe yarar mı? (lw + açma ile lb)
-  7. Hatırlatma (Adım 8): yeni programlar üç tahminciyle ölçülür.
+  1. Kodlama: iki komut da elle çevrilmiş makine koduyla aynı.
+  2. dot4: elle çözülmüş örnek, en uç sayılar, rastgele paketler.
+  3. noron: elle çözülmüş örnek, en uç sayılar, rastgele satırlar, 36 çevrimlik iç akış.
+  4. noron hataları: hizasız adres, sınır dışı adres, atlanmış ağırlık kopyası.
+  5. Boru hattı: öndeki sw, arkadaki add, yönlendirme kapalı.
+  6. Rastgele programlar: tek çevrimli işlemci = boru hattı (dot4 ve noron dahil).
 """
 
-import copy
-import json
 import random
 import sys
 from pathlib import Path
-
-import numpy as np
 
 KOK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KOK / "src"))
 
 from bom_calisma.assembler import YAZMACLAR, cevir  # noqa: E402
-from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
-from bom_calisma.tam_sayi_islemleri import carp_topla  # noqa: E402
 from bom_calisma.simulator import BoruHatti, Cekirdek, ayarlar_yukle  # noqa: E402
+from bom_calisma.simulator.bellek import VeriBellegi  # noqa: E402
+from bom_calisma.simulator.satir_noronu import AgirlikBellegi, SatirNoronu  # noqa: E402
 from bom_calisma.simulator.tek_cevrimli_islemci import dot4  # noqa: E402
-from bom_calisma.simulator.siniflandirma import SimulatorSiniflandirici  # noqa: E402
 
 AY = ayarlar_yukle()
-AY_YAZMAC = copy.deepcopy(AY)
-AY_YAZMAC["cisc"]["vdotm_uzunluk"] = "yazmac"
 
 
 def kontrol(ad, kosul):
@@ -41,12 +33,15 @@ def kontrol(ad, kosul):
         sys.exit(1)
 
 
-def iki(metin, ay=AY, tahmin=None):
+# Programı iki işlemcide de çalıştırır. Her birinin ağırlık belleği ayrıdır (biri ötekini etkilemesin).
+def iki(metin, tahmin=None, yonlendirme=None):
     p = cevir(metin)
-    t = Cekirdek(p, ay).calistir()
-    b = BoruHatti(p, ay, tahmin=tahmin).calistir()
-    ayni = t.neden == b.neden == "ecall" and t.yazmaclar == b.yazmaclar and t.komut_sayisi == b.komut_sayisi \
-        and b.cevrim == b.komut_sayisi + 4 + b.bekleme + b.bosaltma + b.ek_cevrim
+    tek, boru = Cekirdek(p, AY), BoruHatti(p, AY, tahmin=tahmin, yonlendirme=yonlendirme)
+    t, b = tek.calistir(), boru.calistir()
+    ayni = (t.neden == b.neden == "ecall" and t.yazmaclar == b.yazmaclar and t.komut_sayisi == b.komut_sayisi
+            and tek.veri.bayt == boru.veri.bayt and tek.agirlik.bayt == boru.agirlik.bayt
+            and (t.bellek_okuma, t.bellek_yazma, t.agirlik_okuma) == (b.bellek_okuma, b.bellek_yazma, b.agirlik_okuma)
+            and b.cevrim == b.komut_sayisi + 4 + b.bekleme + b.bosaltma + b.ek_cevrim)
     return t, b, ayni
 
 
@@ -58,74 +53,127 @@ def paket(*b):                      # 4 işaretli bayt → 32-bit kelime (bayt 0
     return sum((v & 0xFF) << (8 * i) for i, v in enumerate(b)) - (1 << 32 if b[3] < 0 else 0)
 
 
-# ------------------------------------------------------------------ 1. kodlama
-kontrol("dot4 t3, t1, t2 → 0x00730e0b (custom-0, funct3 000)", cevir(".text\ndot4 t3, t1, t2").komutlar == [0x00730E0B])
-kontrol("vdotm a0, t0, s0 → 0x0082950b (custom-0, funct3 001)", cevir(".text\nvdotm a0, t0, s0").komutlar == [0x0082950B])
+# ------------------------------------------------------------------ 1. kodlama (belge 3.9.2)
+kontrol("dot4 t3, t1, t2 → 0x00730E0B", cevir("dot4 t3, t1, t2").komutlar == [0x00730E0B])
+kontrol("noron a0, t0, s0 → 0x0082B50B", cevir("noron a0, t0, s0").komutlar == [0x0082B50B])
 
-# ------------------------------------------------------------------ 2. dot4 ALU
-kontrol("dot4 [−18,42,17,20]·[−27,53,19,85] = 486+2226+323+1700 = 4735",
-        dot4(paket(-18, 42, 17, 20), paket(-27, 53, 19, 85)) == 4735)
-kontrol("dot4 sınırlar: 4 × (−127·−127) = 64516, 4 × (−128·127) = −65024, 0 = 0",
-        dot4(paket(-127, -127, -127, -127), paket(-127, -127, -127, -127)) == 64516
-        and dot4(paket(-128, -128, -128, -128), paket(127, 127, 127, 127)) == -65024 and dot4(0, 0) == 0)
+# ------------------------------------------------------------------ 2. dot4
+kontrol("dot4 [10,−5,20,0]·[12,3,15,−4] = 405 (belge 3.6.3)", dot4(paket(10, -5, 20, 0), paket(12, 3, 15, -4)) == 405)
+kontrol("dot4 en uç sayılar: 4 × (127·127) = 64516, 4 × (−127·127) = −64516",
+        dot4(paket(127, 127, 127, 127), paket(127, 127, 127, 127)) == 64516
+        and dot4(paket(-127, -127, -127, -127), paket(127, 127, 127, 127)) == -64516)
 rng = random.Random(9)
 ok = True
 for _ in range(500):
     a, b = [rng.randint(-128, 127) for _ in range(4)], [rng.randint(-128, 127) for _ in range(4)]
     ok &= dot4(paket(*a), paket(*b)) == sum(p * q for p, q in zip(a, b))
-kontrol("dot4: 500 rastgele paket, Python toplamıyla aynı", ok)
+kontrol("dot4: 500 rastgele paket Python toplamıyla aynı", ok)
 
-# ------------------------------------------------------------------ 3. vdotm
-VEKTOR = """
-        .data
-    v1: .byte 1, -2, 3, -4, 5, 6, 7, 8
-    v2: .byte 10, 20, -30, 40, 50, 1, 1, 1
-        .text
-        la   t0, v1
-        la   s0, v2
-        li   a0, 5
-        vdotm a0, t0, s0
-        ecall"""
-beklenen5 = 1 * 10 + (-2) * 20 + 3 * (-30) + (-4) * 40 + 5 * 50
-t, b, ayni = iki(VEKTOR, AY_YAZMAC)
-kontrol(f"vdotm yazmaç kipi: uzunluk a0'dan (5) → {x(b, 'a0')} = {beklenen5}; maliyet 4+3·5 = 19 → ek {b.ek_cevrim}",
-        ayni and x(b, "a0") == beklenen5 and b.ek_cevrim == 18 and t.cevrim == t.komut_sayisi + 18)
-kucuk = copy.deepcopy(AY)
-kucuk["cisc"]["sabit_uzunluk"] = 8
-t, b, ayni = iki(VEKTOR, kucuk)
-beklenen8 = beklenen5 + 6 + 7 + 8
-kontrol(f"vdotm sabit kip (8): a0'daki 5 yok sayılır → {x(b, 'a0')} = {beklenen8}; maliyet 3+3·8 = 27 → ek {b.ek_cevrim}",
-        ayni and x(b, "a0") == beklenen8 and b.ek_cevrim == 26)
 
-YUKLE_KULLAN = """
-        .data
-    v1: .byte 3, 4, 0, 0
-    v2: .byte 5, 6, 0, 0
-    n:  .word 2
-    p:  .word 4
-        .text
-        la   t1, n
-        lw   a0, 0(t1)          # uzunluk bellekten, hemen ardından vdotm (load-use)
+# ------------------------------------------------------------------ 3. noron, tek başına
+# Vektörü veri belleğine (0), ağırlıkları ağırlık belleğine (256) koyar; birimi bitene kadar ilerletir.
+def noron_calistir(vektor, agirlik, uzunluk=128):
+    veri, ab = VeriBellegi(1024), AgirlikBellegi(4096)
+    for i, (v, w) in enumerate(zip(vektor, agirlik)):
+        veri.yaz(i, 1, v)
+        ab.yansit(256 + i, 1, w)
+    n = SatirNoronu(veri, ab, uzunluk)
+    n.basla(0, 256)
+    cevrim, iz = 1, []
+    while not n.bitti:
+        n.ilerle()
+        cevrim += 1
+        iz.append((cevrim, n.okunan is not None, n.carpim is not None, n.toplam))
+    return n.toplam, cevrim, iz
+
+
+t, c, iz = noron_calistir([10, -5, 20, 0, 3, 0, -2, 1], [12, 3, 15, -4, 5, 7, -4, 2], uzunluk=8)
+kontrol(f"noron elle çözülmüş örnek (2 paket): 405 + 25 = {t} (belge 3.7.6)", t == 430)
+kontrol(f"noron 2 paketle {c} çevrim: 1 başlangıç + 2 paket + 2 kademe + 1 bitiş", c == 6)
+
+VEKTOR = [rng.randint(-127, 127) for _ in range(128)]
+AGIRLIK = [rng.randint(-127, 127) for _ in range(128)]
+t, c, iz = noron_calistir(VEKTOR, AGIRLIK)
+kontrol(f"noron 128 sayı: {t} = Python toplamı, {c} çevrim (belge 3.7.3: 36)",
+        t == sum(a * b for a, b in zip(VEKTOR, AGIRLIK)) and c == 36)
+okuma = [i for i, o, _, _ in iz if o]
+carpma = [i for i, _, m, _ in iz if m]
+kontrol(f"iç akış: okuma {okuma[0]}-{okuma[-1]}, çarpma {carpma[0]}-{carpma[-1]}, toplam 35. çevrimde tamam",
+        okuma == list(range(2, 34)) and carpma == list(range(3, 35)) and iz[33][3] == t and iz[32][3] != t)
+for v, w, beklenen in ((127, 127, 2064512), (-127, 127, -2064512), (-127, -127, 2064512), (0, 127, 0)):
+    kontrol(f"noron en uç: 128 × ({v} × {w}) = {beklenen}", noron_calistir([v] * 128, [w] * 128)[0] == beklenen)
+
+# ------------------------------------------------------------------ programla: kopyala, sonra hesapla
+satir = lambda ad, d: f"{ad}: .byte " + ", ".join(map(str, d))  # noqa: E731
+VERI = f""".data
+{satir("v", VEKTOR)}
+{satir("w", AGIRLIK)}
+.text
+"""
+KOPYALA = """
+        la   t0, w
+        addi t1, t0, 128
+    k:  lw   t2, 0(t0)
+        addi t0, t0, 4
+        sw   t2, -4(t0)
+        bne  t0, t1, k
+"""
+HESAPLA = """
+        la   s0, w
         li   t0, 0
-        lw   s0, 4(t1)          # adres bellekten, hemen ardından vdotm (load-use)
-        vdotm a0, t0, s0
-        addi a1, a0, 1          # vdotm'nin sonucunu hemen kullan (yönlendirme)
-        ecall"""
-t, b, ayni = iki(YUKLE_KULLAN, AY_YAZMAC)
-kontrol(f"vdotm çakışmaları: lw → vdotm beklemesi ({b.bekleme}), sonuç hemen kullanılıyor (a1 = {x(b, 'a1')} = 3·5+4·6+1)",
-        ayni and x(b, "a1") == 40 and b.bekleme == 1)
-for yon in (False,):
-    p = cevir(YUKLE_KULLAN)
-    bb = BoruHatti(p, AY_YAZMAC, yonlendirme=yon).calistir()
-    kontrol(f"vdotm yönlendirme kapalıyken de doğru (a1 = {x(bb, 'a1')}, bekleme {bb.bekleme})",
-            x(bb, "a1") == 40 and bb.yazmaclar == t.yazmaclar)
+        noron a0, t0, s0
+        addi a1, a0, 10
+        ecall
+"""
+dogru = sum(a * b for a, b in zip(VEKTOR, AGIRLIK))
+t, b, ayni = iki(VERI + KOPYALA + HESAPLA)
+kontrol(f"kopyala + noron + hemen arkada addi: a0 = {x(b, 'a0')}, a1 = {x(b, 'a1')}, ek çevrim {b.ek_cevrim}, bekleme {b.bekleme}",
+        ayni and x(b, "a0") == dogru and x(b, "a1") == dogru + 10 and b.ek_cevrim == 35 and b.bekleme == 0)
+kontrol(f"bellek erişimi: veri belleği {b.bellek_okuma} okuma (32 lw + 32 paket), {b.bellek_yazma} yazma; ağırlık belleği {b.agirlik_okuma}",
+        (b.bellek_okuma, b.bellek_yazma, b.agirlik_okuma) == (64, 32, 32))
+t, b, ayni = iki(VERI + KOPYALA + HESAPLA, yonlendirme=False)
+kontrol("yönlendirme kapalıyken de aynı sonuç", ayni and x(b, "a1") == dogru + 10)
 
-# ------------------------------------------------------------------ 4. rastgele programlar (dot4 + vdotm dahil)
+# ------------------------------------------------------------------ 4. hatalar
+t, b, ayni = iki(VERI + HESAPLA)
+kontrol(f"kopya atlanırsa sonuç yanlış çıkar ve yakalanır ({x(b, 'a0')} ≠ {dogru})", ayni and x(b, "a0") == 0 != dogru)
+for ad, hazirlik, aranan in (("hizasız vektör adresi", "li t0, 2\nli s0, 256", "katı"),
+                             ("hizasız ağırlık adresi", "li t0, 0\nli s0, 258", "katı"),
+                             ("ağırlık belleğinin dışı", "li t0, 0\nli s0, 4000", "ağırlık belleği dışı"),
+                             ("veri belleğinin dışı", "li t0, 65500\nli s0, 256", "veri belleği dışı"),
+                             ("eksi adres", "li t0, -128\nli s0, 256", "veri belleği dışı")):
+    p = cevir(hazirlik + "\nnoron a0, t0, s0\necall")
+    n1, n2 = Cekirdek(p, AY).calistir().neden, BoruHatti(p, AY).calistir().neden
+    kontrol(f"{ad} → iki işlemci de duruyor ({n2})", aranan in n1 and n1 == n2)
+
+# ------------------------------------------------------------------ 5. boru hattı çakışmaları
+t, b, ayni = iki(VERI + KOPYALA + """
+        la   s0, w
+        li   t3, 0x01010101
+        sw   t3, 0(x0)           # vektörün ilk paketi noron'dan hemen önce değişiyor
+        noron a0, x0, s0
+        noron a1, x0, s0         # arka arkaya iki noron
+        add  a2, a0, a1
+        ecall""")
+yeni = dogru + sum((1 - VEKTOR[i]) * AGIRLIK[i] for i in range(4))
+kontrol(f"hemen öndeki sw görülüyor, arka arkaya iki noron doğru (a2 = {x(b, 'a2')} = 2 × {yeni})",
+        ayni and x(b, "a2") == 2 * yeni and b.ek_cevrim == 70)
+t, b, ayni = iki(VERI + KOPYALA + """
+        .data
+    adres: .word 128
+        .text
+        la   t1, adres
+        lw   s0, 0(t1)           # ağırlık adresi bellekten: noron 1 çevrim bekler
+        noron a0, x0, s0
+        ecall""")
+kontrol(f"lw → noron: 1 bekleme (gelen {b.bekleme}), sonuç doğru", ayni and b.bekleme == 1 and x(b, "a0") == dogru)
+
+# ------------------------------------------------------------------ 6. rastgele programlar
 YAZ = ["t0", "t1", "t2", "a0", "a1", "a2"]
 
 
 def rastgele(rng):
-    s = [".data", "alan: .space 64", ".text", "la s0, alan", "li s1, 2"]
+    s = [".data", "alan: .space 512", ".text", "la s0, alan", "li s1, 2"]
     n = rng.randint(10, 25)
     s.append("dis:")
     for j in range(n):
@@ -135,13 +183,14 @@ def rastgele(rng):
             s.append(f"  {rng.choice(['add', 'sub', 'xor', 'mul', 'dot4', 'dot4'])} {rd}, {r1}, {r2}")
         elif tur < 0.45:
             s.append(f"  addi {rd}, {r1}, {rng.randint(-100, 100)}")
-        elif tur < 0.55:
-            s.append(f"  sw {r1}, {4 * rng.randint(0, 15)}(s0)")
+        elif tur < 0.58:
+            ad, boy = rng.choice([("sw", 4), ("sh", 2), ("sb", 1)])       # her boy ağırlık belleğine yansımalı
+            s.append(f"  {ad} {r1}, {rng.randrange(0, 384, boy)}(s0)")
         elif tur < 0.65:
-            s.append(f"  lw {rd}, {4 * rng.randint(0, 15)}(s0)")
-        elif tur < 0.75:                                   # vdotm: güvenli adreslerle
-            s += [f"  addi a3, s0, {rng.randint(0, 32)}", f"  addi a4, s0, {rng.randint(0, 32)}",
-                  f"  li {rd}, {rng.randint(0, 16)}", f"  vdotm {rd}, a3, a4"]
+            s.append(f"  lw {rd}, {4 * rng.randint(0, 95)}(s0)")
+        elif tur < 0.78:
+            s += [f"  addi a3, s0, {4 * rng.randint(0, 64)}", f"  addi a4, s0, {4 * rng.randint(0, 64)}",
+                  f"  noron {rd}, a3, a4"]
         else:
             s.append(f"  {rng.choice(['beq', 'bne', 'blt', 'bge'])} {r1}, {r2}, k{rng.randint(j + 1, n)}")
     s += [f"k{n}:", "  addi s1, s1, -1", "  bnez s1, dis", "  ecall"]
@@ -149,124 +198,12 @@ def rastgele(rng):
 
 
 rng = random.Random(10)
-hepsi, n_dot, n_vd = True, 0, 0
-for _ in range(80):
+hepsi, n_dot, n_nor = True, 0, 0
+for _ in range(150):
     m = rastgele(rng)
-    for ay in (AY, AY_YAZMAC):
-        for tahmin in ("yok", "2bit"):
-            t, b, ayni = iki(m, ay, tahmin)
-            hepsi &= ayni
-            n_dot += b.dagilim["dot4"]
-            n_vd += b.dagilim["vdotm"]
-kontrol(f"80 rastgele program × 2 kip × 2 tahmin: tek çevrim = boru hattı ({n_dot} dot4, {n_vd} vdotm çalıştı)",
-        hepsi and n_dot > 0 and n_vd > 0)
-
-# ------------------------------------------------------------------ 5. sınıflandırma: üç mimari
-model, d = Model.yukle(), Donusturucu.yukle()
-sim = SimulatorSiniflandirici(model)
-cag = json.loads((KOK / "veri" / "test_cagrilari.json").read_text(encoding="utf-8"))["cagrilar"]
-ham = np.load(KOK / "veri" / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)
-DOG = [(c, d.vektore_cevir(ham[52 + j])) for j, c in enumerate(cag) if c["bolum"] == "dogrulama"][:25]
-
-ozet = {}
-for mim in ("risc", "hibrit", "cisc"):
-    ayni = 0
-    S = []
-    for c, xv in DOG:
-        s = sim.siniflandir(xv, mimari=mim)
-        r = siniflandir(model, xv)
-        ayni += s["skorlar"] == r["skorlar"] and s["olay_turu"] == r["olay_turu"] and s["anlam_puani"] == r["anlam_puani"]
-        S.append(s)
-    ozet[mim] = {k: float(np.mean([s[k] for s in S])) for k in ("komut", "cevrim", "bekleme", "bosaltma", "ek_cevrim")}
-    kontrol(f"{mim:<6}: 18 skor + tür + puan Python ile aynı ({ayni}/{len(DOG)}); bekleme {ozet[mim]['bekleme']:.0f}",
-            ayni == len(DOG) and ozet[mim]["bekleme"] == 0)
-for c, xv in DOG[:3]:
-    tk = sim.siniflandir(xv, cekirdek="tek", mimari="hibrit")
-    kontrol(f"{c['id']}: hibrit tek çevrimli çekirdekte de aynı skorlar ({tk['cevrim']} çevrim)",
-            tk["skorlar"] == siniflandir(model, xv)["skorlar"])
-
-print("\n       mimari   komut     çevrim    CPI    boşaltma  çok-çevrim   RISC'e göre")
-for mim, o in ozet.items():
-    print(f"       {mim:<7} {o['komut']:7,.0f}  {o['cevrim']:9,.0f}  {o['cevrim'] / o['komut']:5.2f}  {o['bosaltma']:8,.0f}  "
-          f"{o['ek_cevrim']:10,.0f}   ×{ozet['risc']['cevrim'] / o['cevrim']:.2f}")
-print()
-hizlanma = ozet["risc"]["cevrim"] / ozet["hibrit"]["cevrim"]
-kontrol(f"hedef: hibrit RISC'ten en az 3 kat hızlı (×{hizlanma:.2f}) ve ≤ 10.000 çevrim ({ozet['hibrit']['cevrim']:,.0f})",
-        hizlanma >= 3 and ozet["hibrit"]["cevrim"] <= 10000)
-kontrol(f"sıralama: hibrit < CISC < RISC ({ozet['hibrit']['cevrim']:,.0f} < {ozet['cisc']['cevrim']:,.0f} < {ozet['risc']['cevrim']:,.0f})",
-        ozet["hibrit"]["cevrim"] < ozet["cisc"]["cevrim"] < ozet["risc"]["cevrim"])
-
-# CISC: sabit ve yazmaç kipi
-fark = [sim.siniflandir(xv, mimari="cisc", ayarlar=AY_YAZMAC)["cevrim"] - sim.siniflandir(xv, mimari="cisc")["cevrim"]
-        for _, xv in DOG[:5]]
-ayni_k = all(sim.siniflandir(xv, mimari="cisc", ayarlar=AY_YAZMAC)["skorlar"] == siniflandir(model, xv)["skorlar"]
-             for _, xv in DOG[:5])
-kontrol(f"CISC yazmaç kipi aynı skorları veriyor; sabite göre fark çağrı başına {fark[0]} çevrim "
-        f"(18 satır × 1 okuma; %{100 * fark[0] / ozet['cisc']['cevrim']:.2f})", ayni_k and fark == [18] * 5)
-
-# ------------------------------------------------------------------ 6. paketleme dot4'süz işe yarar mı?
-x8 = DOG[0][1]
-w = model.agirlik[0]
-VERI = f""".data
-x:  .byte {", ".join(map(str, x8.tolist()))}
-w:  .byte {", ".join(map(str, w.tolist()))}
-.text
-    la t0, x
-    la s0, w
-    addi t5, s0, 128
-    li a0, 0
-"""
-LB = VERI + """d:
-    lb t1, 0(t0)
-    lb t2, 0(s0)
-    addi t0, t0, 1
-    addi s0, s0, 1
-    mul t3, t1, t2
-    add a0, a0, t3
-    bne s0, t5, d
-    ecall"""
-ACMA = "\n".join(f"    slli a1, t1, {24 - 8 * i}\n    srai a1, a1, 24\n    slli a2, t2, {24 - 8 * i}\n    srai a2, a2, 24\n"
-                 f"    mul t3, a1, a2\n    add a0, a0, t3" for i in range(3))
-LW = VERI + f"""d:
-    lw t1, 0(t0)
-    lw t2, 0(s0)
-    addi t0, t0, 4
-    addi s0, s0, 4
-{ACMA}
-    srai a1, t1, 24
-    srai a2, t2, 24
-    mul t3, a1, a2
-    add a0, a0, t3
-    bne s0, t5, d
-    ecall"""
-DOT4 = VERI + """d:
-    lw t1, 0(t0)
-    lw t2, 0(s0)
-    addi t0, t0, 4
-    addi s0, s0, 4
-    dot4 t3, t1, t2
-    add a0, a0, t3
-    bne s0, t5, d
-    ecall"""
-dogru = carp_topla(w, x8)
-sonuc = {}
-for ad, prog in (("lb (bugün)", LB), ("lw + kaydırarak açma", LW), ("lw + dot4", DOT4)):
-    t, b, ayni = iki(prog)
-    sonuc[ad] = b
-    kontrol(f"bir satır, {ad:<20}: toplam {x(b, 'a0')} = {dogru}, komut {b.komut_sayisi}, çevrim {b.cevrim}",
-            ayni and x(b, "a0") == dogru)
-kontrol("bulgu: paketleme tek başına neredeyse kazandırmıyor; kazanç dot4 ile geliyor",
-        abs(sonuc["lw + kaydırarak açma"].cevrim - sonuc["lb (bugün)"].cevrim) / sonuc["lb (bugün)"].cevrim < 0.1
-        and sonuc["lw + dot4"].cevrim * 3 < sonuc["lb (bugün)"].cevrim)
-
-# ------------------------------------------------------------------ 7. hatırlatma: tahminciler (Adım 8)
-print()
-satir = []
-for mim in ("hibrit", "cisc"):
-    c = {t_: float(np.mean([sim.siniflandir(xv, mimari=mim, tahmin=t_)["cevrim"] for _, xv in DOG[:10]]))
-         for t_ in ("yok", "2bit", "perceptron")}
-    satir.append((mim, c))
-    print(f"       {mim:<7} tahmin yok {c['yok']:7,.0f}   2-bit {c['2bit']:7,.0f}   perceptron {c['perceptron']:7,.0f}")
-perceptron_one = any(c["perceptron"] < c["2bit"] for _, c in satir)
-kontrol("🔔 hatırlatma (Adım 8): perceptron yeni programlarda 2-bit'i geçiyor mu? → "
-        + ("EVET, varsayılanı değiştirmeyi düşün" if perceptron_one else "hayır, varsayılan 2-bit kalabilir"), True)
+    for tahmin, yon in (("yok", True), ("2bit", True), ("2bit", False)):
+        t, b, ayni = iki(m, tahmin, yon)
+        hepsi &= ayni
+        n_dot += b.dagilim["dot4"]
+        n_nor += b.dagilim["noron"]
+kontrol(f"150 rastgele program × 3 ayar: iki işlemci aynı ({n_dot} dot4, {n_nor} noron çalıştı)", hepsi and n_dot and n_nor)
