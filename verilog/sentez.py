@@ -20,10 +20,9 @@ from pathlib import Path
 
 BURASI = Path(__file__).resolve().parent
 YAPILANDIRMALAR = {
-    "RISC (yalnızca mul)": {"DOT4_VAR": 0, "VDOTM_VAR": 0},
-    "Hibrit (+ dot4)": {"DOT4_VAR": 1, "VDOTM_VAR": 0},
-    "CISC (+ vdotm)": {"DOT4_VAR": 0, "VDOTM_VAR": 1},
-    "Hibrit, tahmin yok": {"DOT4_VAR": 1, "VDOTM_VAR": 0, "TAHMIN": 0},
+    "Standart (yalnızca mul)": {"DOT4_VAR": 0},
+    "Dört çarpımlı (+ dot4)": {"DOT4_VAR": 1},
+    "Dört çarpımlı, tahmin yok": {"DOT4_VAR": 1, "TAHMIN": 0},
 }
 HUCRE = {"LUT": "LUT4", "taşıma": "CCU2C", "dağıtık RAM": "TRELLIS_DPR16X4", "flip-flop": "TRELLIS_FF",
          "çarpıcı": "MULT18X18D", "blok RAM": "DP16KD"}

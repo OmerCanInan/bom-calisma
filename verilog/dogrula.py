@@ -1,16 +1,16 @@
 """Verilog işlemciyi Python simülatörüyle karşılaştırır (hakem: src/bom_calisma/simulator/boru_hatti.py).
 
-  python verilog/dogrula.py                      25 doğrulama çağrısı × 4 program + 300 rastgele program
+  python verilog/dogrula.py                      25 doğrulama çağrısı × 2 program + 300 rastgele program
   python verilog/dogrula.py --rastgele 2000      daha çok rastgele program
   python verilog/dogrula.py --hex risc -o p.hex  programı sentez için .hex dosyasına çevirir
   python verilog/dogrula.py --dalga hibrit -o dalga.vcd   bir çağrının dalga formu (GTKWave ile açılır)
 
-Her koşuda bakılan: 32 yazmaç, 64 KB bellek, çevrim, komut, bekleme, boşaltma, ek çevrim, dallanma ve
-yanlış tahmin sayısı. Hepsi birebir aynı olmalı. Gerekenler: iverilog ve numpy.
+Her koşuda bakılan: 32 yazmaç, 64 KB bellek, çevrim, komut, bekleme, boşaltma, dallanma ve yanlış
+tahmin sayısı. Hepsi birebir aynı olmalı. Gerekenler: iverilog ve numpy.
+Satır nöronu (noron) yalnızca Python simülatöründedir; Verilog standart ve dört çarpımlı programı çalıştırır.
 """
 
 import argparse
-import copy
 import json
 import random
 import shutil
@@ -29,10 +29,11 @@ sys.path.insert(0, str(KOK / "src"))
 from bom_calisma.assembler import Program, cevir  # noqa: E402
 from bom_calisma.python_siniflandirici import Donusturucu, Model  # noqa: E402
 from bom_calisma.simulator import BoruHatti, ayarlar_yukle  # noqa: E402
-from bom_calisma.simulator.siniflandirma import PROGRAMLAR, SimulatorSiniflandirici  # noqa: E402
+from bom_calisma.simulator.siniflandirma import PROGRAMLAR as TUM_PROGRAMLAR, SimulatorSiniflandirici  # noqa: E402
 
-TAHMIN = {"yok": 0, "2bit": 1, "perceptron": 2}
-ALANLAR = ("çevrim", "komut", "bekleme", "boşaltma", "ek çevrim", "koşullu dallanma", "yanlış tahmin")
+PROGRAMLAR = {m: TUM_PROGRAMLAR[m] for m in ("risc", "hibrit")}
+TAHMIN = {"yok": 0, "2bit": 1}
+ALANLAR = ("çevrim", "komut", "bekleme", "boşaltma", "koşullu dallanma", "yanlış tahmin")
 
 
 # NE İŞE YARAR: Baytları 32-bit little-endian kelimeler olarak .hex dosyasına yazar ($readmemh biçimi).
@@ -45,13 +46,13 @@ class Derleyici:
     def __init__(self, klasor: Path):
         self.klasor, self.hazir = klasor, {}
 
-    def derle(self, yonlendirme: bool, tahmin: str, vdotm_yazmac: bool) -> Path:
-        ayar = (int(yonlendirme), TAHMIN[tahmin], int(vdotm_yazmac))
+    def derle(self, yonlendirme: bool, tahmin: str) -> Path:
+        ayar = (int(yonlendirme), TAHMIN[tahmin])
         if ayar not in self.hazir:
-            cikti = self.klasor / ("islemci_%d%d%d.vvp" % ayar)
+            cikti = self.klasor / ("islemci_%d%d.vvp" % ayar)
             subprocess.run(["iverilog", "-g2012", "-I", str(BURASI / "rtl"), "-s", "tb_islemci", "-o", str(cikti),
                             f"-Ptb_islemci.YONLENDIRME={ayar[0]}", f"-Ptb_islemci.TAHMIN={ayar[1]}",
-                            f"-Ptb_islemci.VDOTM_YAZMAC={ayar[2]}", str(BURASI / "test" / "tb_islemci.v"),
+                            str(BURASI / "test" / "tb_islemci.v"),
                             *map(str, sorted((BURASI / "rtl").glob("*.v")))], check=True)
             self.hazir[ayar] = cikti
         return self.hazir[ayar]
@@ -74,7 +75,7 @@ def karsilastir(vvp: Path, p: Program, ay: dict, yonlendirme: bool, tahmin: str,
         bellek = np.array([int(x, 16) for x in (g / "b.hex").read_text().split("\n")
                            if x and not x.startswith("//")], "<u4").tobytes()
     bitti, hata, *olcum = map(int, satirlar[0].split())
-    beklenen = [s.cevrim, s.komut_sayisi, s.bekleme, s.bosaltma, s.ek_cevrim, s.tahmin["kosullu"], s.tahmin["yanlis"]]
+    beklenen = [s.cevrim, s.komut_sayisi, s.bekleme, s.bosaltma, s.tahmin["kosullu"], s.tahmin["yanlis"]]
     fark = [f"{ad}: Python {b}, Verilog {v}" for ad, b, v in zip(ALANLAR, beklenen, olcum) if b != v]
     if (s.neden == "ecall") != (bitti == 1 and hata == 0):
         fark.append(f"bitiş: Python '{s.neden}', Verilog bitti={bitti} hata={hata}")
@@ -138,12 +139,6 @@ def rastgele_program(r: random.Random) -> str:
                 satir.append(f"j {e}")
                 satir.append(komut())
                 satir.append(f"{e}:")
-            elif z < 0.97:                                           # uzunluk yazmaç kipinde rd'den okunur
-                satir.append(f"li a6, {r.randint(1000, 1100)}")
-                satir.append(f"li a7, {r.randint(1000, 1100)}")
-                satir.append(f"li a2, {r.randint(0, 40)}")
-                satir.append("vdotm a2, a6, a7")
-                satir.append(f"add {y()}, a2, {y()}")
 
     for _ in range(r.randint(2, 6)):
         blok(0)
@@ -191,7 +186,7 @@ def main() -> None:
         ham = np.load(KOK / "veri" / "onbellek" / "ham_vektorler.npz")["vektorler"].astype(np.float32)
         donus = Donusturucu.yukle()
         X = [donus.vektore_cevir(ham[52 + j]) for j, c in enumerate(cag) if c["bolum"] == "dogrulama"][:a.cagri]
-        vvp = d.derle(True, "2bit", False)
+        vvp = d.derle(True, "2bit")
 
         def cagri_programi(m, x):
             veri = bytearray(sim.goruntu)
@@ -211,18 +206,15 @@ def main() -> None:
                 [x for f, _ in sonuc for x in f])
 
         # ---------- 2. rastgele programlar, her yapılandırma sırayla
-        ayarlar = [(y, t, v) for y in (True, False) for t in TAHMIN for v in (False, True)]
+        ayarlar = [(y, t) for y in (True, False) for t in TAHMIN]
         for ayar in ayarlar:
             d.derle(*ayar)
 
         def dene(tohum):
-            y, t, v = ayarlar[tohum % len(ayarlar)]
-            ay2 = copy.deepcopy(ay)
-            if v:
-                ay2["cisc"]["vdotm_uzunluk"] = "yazmac"
+            y, t = ayarlar[tohum % len(ayarlar)]
             metin = rastgele_program(random.Random(tohum))
-            fark, s = karsilastir(d.derle(y, t, v), cevir(metin), ay2, y, t)
-            return [f"tohum {tohum} {(y, t, v)}: {x}" for x in fark], s
+            fark, s = karsilastir(d.derle(y, t), cevir(metin), ay, y, t)
+            return [f"tohum {tohum} {(y, t)}: {x}" for x in fark], s
 
         sonuc = list(havuz.map(dene, range(a.rastgele)))
         if sonuc:

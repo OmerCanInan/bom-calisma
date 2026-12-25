@@ -4,7 +4,7 @@
 `include "tanimlar.vh"
 
 module cozucu #(
-    parameter DOT4_VAR = 1, VDOTM_VAR = 1    // 0: komut yok sayılır (geçersiz), donanımı da üretilmez
+    parameter DOT4_VAR = 1                   // 0: komut yok sayılır (geçersiz), donanımı da üretilmez
 ) (
     input  wire [31:0] komut,
     output reg  [31:0] imm,
@@ -17,7 +17,6 @@ module cozucu #(
     output reg         dal,                  // koşullu dallanma
     output reg         jal, jalr,
     output reg         ecall,
-    output reg         vdotm,
     output reg         okur1, okur2,         // rs1 / rs2 gerçekten okunuyor mu (çakışma denetimi)
     output reg         gecersiz
 );
@@ -46,7 +45,7 @@ module cozucu #(
 
     always @(*) begin
         imm = imm_i;  alu_islem = `ALU_ADD;
-        {yaz, b_imm, a_pc, oku, yazb, dal, jal, jalr, ecall, vdotm, okur1, okur2, gecersiz} = 13'd0;
+        {yaz, b_imm, a_pc, oku, yazb, dal, jal, jalr, ecall, okur1, okur2, gecersiz} = 12'd0;
         case (op)
             `OP_R: begin
                 {yaz, okur1, okur2} = 3'b111;
@@ -87,8 +86,7 @@ module cozucu #(
             `OP_OZEL: begin
                 {yaz, okur1, okur2} = 3'b111;
                 alu_islem = `ALU_DOT4;
-                vdotm     = (VDOTM_VAR != 0) && (f3 == 3'b001);
-                gecersiz  = (f7 != 0) || !((DOT4_VAR != 0 && f3 == 3'b000) || (VDOTM_VAR != 0 && f3 == 3'b001));
+                gecersiz  = (f7 != 0) || !(DOT4_VAR != 0 && f3 == 3'b000);
             end
             default: gecersiz = 1'b1;
         endcase

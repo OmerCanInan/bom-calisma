@@ -13,24 +13,20 @@
 
 module islemci #(
     parameter YONLENDIRME    = 1,            // 0: sonuç yazmaca yazılana kadar bekle
-    parameter TAHMIN         = 1,            // 0: yok, 1: 2-bit sayaç, 2: perceptron
+    parameter TAHMIN         = 1,            // 0: yok, 1: 2-bit sayaç
     parameter DOT4_VAR       = 1,
-    parameter VDOTM_VAR      = 1,
-    parameter VDOTM_YAZMAC   = 0,            // 1: vdotm uzunluğu rd'den okunur
-    parameter VDOTM_N        = 128,
     parameter PROGRAM        = ""            // komut belleğinin içeriği (.hex)
 ) (
     input  wire clk, rst,
     output reg  bitti,                       // ecall tamamlandı
     output reg  hata,                        // istisna (geçersiz komut, bellek dışı / hizasız erişim)
     // ölçüm: bu çevrimde ne oldu (testbench sayar)
-    output wire olay_tamam, olay_bekleme, olay_bosaltma, olay_ek_cevrim, olay_kosullu, olay_yanlis
+    output wire olay_tamam, olay_bekleme, olay_bosaltma, olay_kosullu, olay_yanlis
 );
     // ------------------------------------------------------------ kontrol sinyalleri (aşağıda üretilir)
     wire duzelt;                             // yanlış tahmin: IF ve ID'dekiler çöpe
     wire [31:0] e_gercek;                    // gidilmesi gereken adres
     wire bekle;                              // veri çakışması: ID ve IF yerinde kalır
-    wire mesgul;                             // vdotm EX'i tutuyor
     wire hata_simdi, son;
     wire calis = !bitti && !hata;
 
@@ -47,7 +43,6 @@ module islemci #(
     reg [31:0] pc_sonraki;
     always @(*) begin
         if      (rst)                                      pc_sonraki = 32'd0;
-        else if (mesgul)                                   pc_sonraki = pc;
         else if (duzelt)                                   pc_sonraki = e_gercek;
         else if (bekle || getirme_durdu || d_ecall_gecti)  pc_sonraki = pc;
         else                                               pc_sonraki = f_tahmin;
@@ -63,37 +58,34 @@ module islemci #(
         if (rst || son) begin
             d_gecerli <= 1'b0;
             getirme_durdu <= 1'b0;
-        end else if (!mesgul) begin
-            if (duzelt) begin
-                d_gecerli <= 1'b0;
-                getirme_durdu <= 1'b0;
-            end else if (!bekle) begin
-                d_gecerli <= calis && !getirme_durdu && !d_ecall_gecti;
-                if (d_ecall_gecti) getirme_durdu <= 1'b1;
-                d_pc <= pc;  d_komut <= f_komut;  d_tahmin <= f_tahmin;  d_pc_hatali <= f_gecersiz;
-            end
+        end else if (duzelt) begin
+            d_gecerli <= 1'b0;
+            getirme_durdu <= 1'b0;
+        end else if (!bekle) begin
+            d_gecerli <= calis && !getirme_durdu && !d_ecall_gecti;
+            if (d_ecall_gecti) getirme_durdu <= 1'b1;
+            d_pc <= pc;  d_komut <= f_komut;  d_tahmin <= f_tahmin;  d_pc_hatali <= f_gecersiz;
         end
     end
 
     // ============================================================ ID
     wire [31:0] d_imm, d_r1, d_r2;
     wire [3:0]  d_alu;
-    wire d_yaz, d_b_imm, d_a_pc, d_oku, d_yazb, d_dal, d_jal, d_jalr, d_ecall, d_vdotm, d_okur1, d_okur2, d_gecersiz;
-    cozucu #(.DOT4_VAR(DOT4_VAR), .VDOTM_VAR(VDOTM_VAR)) u_cozucu (
+    wire d_yaz, d_b_imm, d_a_pc, d_oku, d_yazb, d_dal, d_jal, d_jalr, d_ecall, d_okur1, d_okur2, d_gecersiz;
+    cozucu #(.DOT4_VAR(DOT4_VAR)) u_cozucu (
         .komut(d_komut), .imm(d_imm), .alu_islem(d_alu), .yaz(d_yaz), .b_imm(d_b_imm), .a_pc(d_a_pc),
         .oku(d_oku), .yazb(d_yazb), .dal(d_dal), .jal(d_jal), .jalr(d_jalr), .ecall(d_ecall),
-        .vdotm(d_vdotm), .okur1(d_okur1), .okur2(d_okur2), .gecersiz(d_gecersiz));
+        .okur1(d_okur1), .okur2(d_okur2), .gecersiz(d_gecersiz));
 
     wire [4:0] d_rs1 = d_komut[19:15], d_rs2 = d_komut[24:20], d_rd = d_komut[11:7];
     wire d_hatali = d_pc_hatali || d_gecersiz;
 
-    wire uzunluk_oku;                        // vdotm yazmaç kipi: ID beklerken okuma kapısını ödünç alır
     reg  [4:0]  e_rd;
     reg         w_gecerli, w_yaz, w_ecall;
     reg  [4:0]  w_rd;
     reg  [31:0] w_deger;
     yazmac_dosyasi u_yazmac (
-        .clk(clk), .oku1(uzunluk_oku ? e_rd : d_rs1), .oku2(d_rs2), .deger1(d_r1), .deger2(d_r2),
+        .clk(clk), .oku1(d_rs1), .oku2(d_rs2), .deger1(d_r1), .deger2(d_r2),
         .yaz(w_gecerli && w_yaz), .rd(w_rd), .yazilan(w_deger));
 
     // ============================================================ ID/EX kaydı
@@ -102,16 +94,16 @@ module islemci #(
     reg  [4:0]  e_rs1, e_rs2;
     reg  [3:0]  e_alu;
     reg  [2:0]  e_f3;
-    reg  e_yaz, e_b_imm, e_a_pc, e_oku, e_yazb, e_dal, e_jal, e_jalr, e_ecall, e_vdotm;
+    reg  e_yaz, e_b_imm, e_a_pc, e_oku, e_yazb, e_dal, e_jal, e_jalr, e_ecall;
     always @(posedge clk) begin
         if (rst || son) e_gecerli <= 1'b0;
-        else if (!mesgul) begin
+        else begin
             e_gecerli <= d_gecerli && !duzelt && !bekle;
             e_hatali <= d_hatali;
             e_pc <= d_pc;  e_tahmin <= d_tahmin;  e_imm <= d_imm;  e_r1 <= d_r1;  e_r2 <= d_r2;
             e_rs1 <= d_rs1;  e_rs2 <= d_rs2;  e_rd <= d_rd;  e_alu <= d_alu;  e_f3 <= d_komut[14:12];
             e_yaz <= d_yaz;  e_b_imm <= d_b_imm;  e_a_pc <= d_a_pc;  e_oku <= d_oku;  e_yazb <= d_yazb;
-            e_dal <= d_dal;  e_jal <= d_jal;  e_jalr <= d_jalr;  e_ecall <= d_ecall;  e_vdotm <= d_vdotm;
+            e_dal <= d_dal;  e_jal <= d_jal;  e_jalr <= d_jalr;  e_ecall <= d_ecall;
         end
     end
 
@@ -144,25 +136,9 @@ module islemci #(
 
     // EX'teki komut gerçekten çalışıyor mu (hatalı değil, önündeki komut istisna vermedi)
     wire e_isler = e_gecerli && !e_hatali && !m_istisna;
-    assign duzelt = e_isler && !e_ecall && !e_vdotm && (e_gercek != e_tahmin);
+    assign duzelt = e_isler && !e_ecall && (e_gercek != e_tahmin);
 
-    // ---- vdotm
-    wire [31:0] v_sonuc, v_adres, v_kelime;
-    wire v_hata;
-    generate
-        if (VDOTM_VAR) begin : g_vdotm
-            vdotm #(.UZUNLUK_YAZMAC(VDOTM_YAZMAC), .SABIT_N(VDOTM_N)) u_vdotm (
-                .clk(clk), .rst(rst || son), .istek(e_isler && e_vdotm), .adres1(e_a), .adres2(e_b),
-                .uzunluk_oku(uzunluk_oku), .uzunluk(d_r1), .mesgul(mesgul), .sonuc(v_sonuc), .hata(v_hata),
-                .bellek_adres(v_adres), .bellek_kelime(v_kelime));
-        end else begin : g_vdotm_yok
-            assign {uzunluk_oku, mesgul, v_hata} = 3'b000;
-            assign v_sonuc = 32'd0;
-            assign v_adres = 32'd0;
-        end
-    endgenerate
-
-    wire [31:0] e_deger = (e_jal || e_jalr) ? e_pc4 : e_vdotm ? v_sonuc : e_alu_sonuc;
+    wire [31:0] e_deger = (e_jal || e_jalr) ? e_pc4 : e_alu_sonuc;
 
     // ---- veri belleği: adres EX'in sonunda verilir, okunan değer MEM'de hazırdır
     wire e_hizasiz = (e_f3[1:0] == 2'b01 && e_adres[0]) || (e_f3[1:0] == 2'b10 && e_adres[1:0] != 0);
@@ -171,13 +147,13 @@ module islemci #(
                             : (e_f3[1:0] == 2'b01) ? 4'b0011 << e_adres[1:0] : 4'b1111;
     wire [3:0] e_bellek_yaz = (e_isler && e_yazb && !e_erisim_hatasi && !rst) ? e_bayt_maske : 4'b0000;
     wire [31:0] e_yazilan = (e_f3[1:0] == 2'b00) ? {4{e_b[7:0]}} : (e_f3[1:0] == 2'b01) ? {2{e_b[15:0]}} : e_b;
-    wire [15:2] bellek_adres = (VDOTM_VAR && e_vdotm) ? v_adres[15:2] : e_adres[15:2];
-    veri_bellegi u_veri (.clk(clk), .adres(bellek_adres), .yaz(e_bellek_yaz), .yazilan(e_yazilan), .okunan(v_kelime));
+    wire [31:0] v_kelime;
+    veri_bellegi u_veri (.clk(clk), .adres(e_adres[15:2]), .yaz(e_bellek_yaz), .yazilan(e_yazilan), .okunan(v_kelime));
 
     // ============================================================ EX/MEM kaydı
     always @(posedge clk) begin
         if (rst || son) m_gecerli <= 1'b0;
-        else m_gecerli <= e_isler && !mesgul;
+        else m_gecerli <= e_isler;
         m_hatali <= e_erisim_hatasi;
         m_yaz <= e_yaz;  m_oku <= e_oku;  m_ecall <= e_ecall;  m_rd <= e_rd;  m_deger <= e_deger;
         m_f3 <= e_f3;  m_bayt <= e_adres[1:0];
@@ -200,9 +176,9 @@ module islemci #(
     // ============================================================ çakışma denetimi (ID)
     // ID'deki komut r'ye yazacak bir komutun sonucunu istiyor mu?
     wire e_cakisir = e_gecerli && e_yaz && e_rd != 0 &&
-        ((d_okur1 && d_rs1 == e_rd) || (d_okur2 && d_rs2 == e_rd) || (VDOTM_YAZMAC && d_vdotm && d_rd == e_rd));
+        ((d_okur1 && d_rs1 == e_rd) || (d_okur2 && d_rs2 == e_rd));
     wire m_cakisir = m_gecerli && m_yaz && m_rd != 0 &&
-        ((d_okur1 && d_rs1 == m_rd) || (d_okur2 && d_rs2 == m_rd) || (VDOTM_YAZMAC && d_vdotm && d_rd == m_rd));
+        ((d_okur1 && d_rs1 == m_rd) || (d_okur2 && d_rs2 == m_rd));
     assign bekle = d_gecerli && !d_hatali && (YONLENDIRME ? (e_cakisir && e_oku) : (e_cakisir || m_cakisir));
     assign d_ecall_gecti = d_gecerli && !d_hatali && d_ecall && !bekle;
 
@@ -216,17 +192,13 @@ module islemci #(
             hedef_tamponu u_btb (
                 .clk(clk), .rst(rst), .pc(pc[13:2]), .bulundu(btb_var), .atlama(btb_atlama), .hedef(btb_hedef),
                 .yaz(e_isler && e_gitti), .yaz_pc(e_pc[13:2]), .yaz_atlama(!e_dal), .yaz_hedef(e_gercek));
-            if (TAHMIN == 1)
-                tahminci_2bit u_yon (.clk(clk), .rst(rst), .pc(pc[7:2]), .alinacak(yon),
-                                     .guncelle(tahmin_guncelle), .gun_pc(e_pc[7:2]), .alindi(e_kosul));
-            else
-                tahminci_perceptron u_yon (.clk(clk), .rst(rst), .pc(pc[7:2]), .alinacak(yon),
-                                           .guncelle(tahmin_guncelle), .gun_pc(e_pc[7:2]), .alindi(e_kosul));
+            tahminci_2bit u_yon (.clk(clk), .rst(rst), .pc(pc[7:2]), .alinacak(yon),
+                                 .guncelle(tahmin_guncelle), .gun_pc(e_pc[7:2]), .alindi(e_kosul));
         end
     endgenerate
 
     // ============================================================ bitiş ve istisna
-    assign hata_simdi = m_istisna || (e_gecerli && e_hatali) || (mesgul && v_hata);
+    assign hata_simdi = m_istisna || (e_gecerli && e_hatali);
     assign son = hata_simdi || (w_gecerli && w_ecall);
     always @(posedge clk) begin
         if (rst) {bitti, hata} <= 2'b00;
@@ -237,9 +209,8 @@ module islemci #(
     end
 
     assign olay_tamam     = w_gecerli;
-    assign olay_ek_cevrim = mesgul && !hata_simdi;
     assign olay_bosaltma  = duzelt && !hata_simdi;                        // her biri 2 çevrim
-    assign olay_bekleme   = bekle && !duzelt && !mesgul && !hata_simdi;
+    assign olay_bekleme   = bekle && !duzelt && !hata_simdi;
     assign olay_kosullu   = tahmin_guncelle && !hata_simdi;
     assign olay_yanlis    = duzelt && e_dal && !hata_simdi;
 endmodule

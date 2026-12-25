@@ -1,4 +1,4 @@
-// Ortak sabitler. Kodlamalar ayarlar/komut_seti.json ile aynıdır (RV32I + mul + dot4 + vdotm).
+// Ortak sabitler. Kodlamalar ayarlar/komut_seti.json ile aynıdır (RV32I + mul + dot4; noron yalnızca simülatörde).
 `ifndef TANIMLAR_VH
 `define TANIMLAR_VH
 
@@ -13,7 +13,7 @@
 `define OP_LUI    7'b0110111
 `define OP_AUIPC  7'b0010111
 `define OP_ECALL  7'b1110011
-`define OP_OZEL   7'b0001011     // custom-0: dot4 (funct3 = 0), vdotm (funct3 = 1)
+`define OP_OZEL   7'b0001011     // custom-0: dot4 (funct3 = 0)
 
 // ALU işlemi
 `define ALU_ADD   4'd0
