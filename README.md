@@ -8,33 +8,139 @@ Ders projesidir; gerçek çağrı ya da kişi verisi içermez.
 çağrı metni → bge-m3 (1024 sayı) → 128 adet 8 bitlik sayı → işlemci simülatörü (assembly) → tür + puan
 ```
 
-## Kurulum ve çalıştırma
+## Kurulum (sıfırdan)
 
-Gerekenler: Python 3.12 ya da üstü ve [uv](https://docs.astral.sh/uv/). Ekran kartı zorunlu değildir; NVIDIA kart
-varsa dil modeli onda, yoksa işlemcide çalışır.
+Gerekenler:
 
-1. Bağımlılıkları kur. PyTorch'un ekran kartı sürümü indiği için birkaç GB yer ister.
+| Ne | Ne kadar / hangisi |
+|---|---|
+| İşletim sistemi | 64 bit Windows 10/11 ya da Linux; Apple işlemcili Mac (macOS 14+). Intel Mac ve ARM Windows'ta PyTorch paketi yoktur |
+| Disk | Yaklaşık 10 GB boş yer (paketler 4 GB, dil modeli 4,5 GB'a kadar) |
+| Bellek | 8 GB önerilir |
+| İnternet | Yalnızca kurulumda ve modelin ilk indirilişinde |
+| Ekran kartı | Zorunlu değil. NVIDIA kart varsa kullanılır, yoksa her şey işlemcide çalışır |
 
-   ```
-   uv sync
-   ```
+Python'u, CUDA'yı ya da Git'i ayrıca kurmak gerekmez: Python'u `uv` indirir, CUDA kütüphaneleri PyTorch ile gelir.
 
-2. Servisi başlat. İlk açılışta bge-m3 modeli bir kez indirilir. Pencerede "bge-m3 yüklendi ve ısındı" yazınca hazırdır.
+Proje bu ortamda kurulup denendi: Windows, NVIDIA RTX 3050 (4 GB). Linux ve macOS adımları denenmedi.
 
-   ```
-   uv run python -m bom_calisma.servis
-   ```
+### 1. uv'yi kur
 
-   Kısa yolu: `uv run bom-calisma`
+Windows (PowerShell):
 
-3. İkinci bir pencerede örnek çağrıları gönder.
+```
+winget install --id=astral-sh.uv -e
+```
 
-   ```
-   uv run python tests/dene_servis.py
-   ```
+`winget` tanınmıyorsa:
 
-Model indikten sonra internet gerekmez. İnternete hiç bakılmaması için `.env.example` dosyasını `.env` adıyla
-kopyala; içindeki `HF_HUB_OFFLINE=1` bunu sağlar. Bu ayar modelin ilk indirilmesini de engeller, o yüzden önce 2. adımı yap.
+```
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Linux ve macOS:
+
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Sonra pencereyi kapatıp yeni bir pencere aç** ve denetle. Sürüm numarası yazmalıdır:
+
+```
+uv --version
+```
+
+### 2. Yalnızca Windows: Visual C++ paketini kur
+
+PyTorch bunu ister. Çoğu bilgisayarda vardır; kuruluysa komut bir şeyi bozmaz.
+
+```
+winget install --id=Microsoft.VCRedist.2015+.x64 -e
+```
+
+`winget` yoksa: https://aka.ms/vc14/vc_redist.x64.exe
+
+### 3. Projeyi aç
+
+Zip'i `C:\` gibi kısa bir yola aç ve PowerShell'de `pyproject.toml` dosyasının bulunduğu klasöre gir. Bundan sonraki
+bütün komutlar bu klasörde çalıştırılır.
+
+```
+cd C:\bom-calisma
+```
+
+Klasör sende başka bir yerdeyse o yolu yaz (GitHub'dan inen zip'te adı `bom-calisma-main` olur).
+
+Git kuruluysa zip yerine: `git clone https://github.com/OmerCanInan/bom-calisma`
+
+### 4. Paketleri kur
+
+```
+uv sync
+```
+
+Gerekiyorsa Python 3.12 de bu adımda iner. Yarıda kesilirse aynı komutu yeniden çalıştır.
+
+### 5. Kurulumu dene (dil modeli inmeden)
+
+```
+uv run python -m bom_calisma.program_karsilastirma
+```
+
+Üç program işlemcide çalışır ve çevrimleri yazılır: 16,424 / 4,328 / 871. Bu tabloyu gördüysen işlemci kısmı hazırdır.
+
+### 6. Servisi başlat
+
+```
+uv run bom-calisma
+```
+
+İlk açılışta bge-m3 modeli iner (en az 2,3 GB); internet hızına göre uzun sürebilir. **"bge-m3 yüklendi ve ısındı"**
+yazınca hazırdır. Yanındaki `cihaz: cuda` ekran kartını, `cihaz: cpu` işlemciyi gösterir. Pencereyi açık bırak.
+Sonraki açılışlar yaklaşık 30 saniye sürer. Durdurmak için Ctrl+C.
+
+### 7. Çağrı gönder
+
+İkinci bir pencerede, yine proje klasöründe:
+
+```
+uv run python tests/dene_servis.py          # 6 hazır örnek
+uv run python tests/dene_servis.py -e       # kendi cümleni yaz; boş satır kapatır
+```
+
+Her satırda olay türü, puan ve `simulator` yazmalıdır.
+
+### İnternetsiz kullanım
+
+Model bir kez indikten sonra internet gerekmez. İnternete hiç bakılmaması için ayar dosyasını kopyala:
+
+```
+Copy-Item .env.example .env        # Linux ve macOS: cp .env.example .env
+```
+
+**Bunu 6. adımdan önce yapma:** dosyadaki `HF_HUB_OFFLINE=1` modelin ilk indirilişini de engeller.
+
+## Sorun çıkarsa
+
+| Belirti | Neden | Çözüm |
+|---|---|---|
+| `uv` tanınmıyor | Pencere kurulumdan önce açılmış | Pencereyi kapatıp yenisini aç; olmazsa bilgisayarı yeniden başlat |
+| `No pyproject.toml found` ya da `No module named bom_calisma` | Yanlış klasör | `pyproject.toml` dosyasının olduğu klasöre gir |
+| `WinError 126`, `WinError 1114` ya da `c10.dll` hatası | Visual C++ paketi yok | 2. adımı yap, yeni pencere aç |
+| `WinError 10048`, 8100 adresi kullanımda | Servis başka bir pencerede açık | O pencerede Ctrl+C |
+| `SERVİS HAZIR DEĞİL` ve model bulunamadı | Model inmeden `.env` kopyalanmış ya da internet yok | `.env` dosyasını sil, internete bağlan, servisi yeniden başlat |
+| `no kernel image` ya da `CUDA out of memory` | Kart eski (GTX 10 serisi ve öncesi) ya da belleği yetmiyor | Ekran kartını kapat (aşağıda) |
+| NVIDIA kart var ama `cihaz: cpu` yazıyor | Sürücü eski | Çalışmaya engel değil; istersen NVIDIA sürücüsünü güncelle (580 ya da üstü) |
+| İndirme yarıda kaldı | Bağlantı koptu | Aynı komutu yeniden çalıştır |
+| Sertifika (`certificate`) hatası | Okul ya da kurum ağı | Başka bir ağ dene, örneğin telefonun interneti |
+
+Ekran kartını kapatıp işlemcide çalıştırmak (yalnızca o pencere için geçerlidir):
+
+```
+$env:CUDA_VISIBLE_DEVICES="-1"; uv run bom-calisma
+```
+
+Linux ve macOS: `CUDA_VISIBLE_DEVICES=-1 uv run bom-calisma`
 
 ## Servis
 
