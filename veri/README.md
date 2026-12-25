@@ -1,11 +1,14 @@
 # Test verisi ve olay kütüphanesi
 
-Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numarası ya da olay içermez (KVKK).
+Tüm veriler **kurgusaldır**: elle yazılmış ya da elle yazılmış ifade kalıplarından türetilmiştir; gerçek kişi, telefon numarası ya da olay içermez (KVKK).
 
 | Dosya | Ne için | Kim kullanır |
 |---|---|---|
-| `olay_kutuphanesi.json` | Olay türleri (risk + gereken birimler) ve her tür için örnek cümleler | Vektörün 8 bit ölçeği, geçici model testi |
-| `test_cagrilari.json` | Beklenen sonucu bilinen test ve demo çağrıları | Doğruluk ölçümü, demo, yük testi tohumu |
+| `olay_kutuphanesi.json` | Olay türleri (risk + gereken birimler) ve her tür için örnek cümleler | Boyut küçültme, eğitim, vektörün 8 bit ölçeği |
+| `test_cagrilari.json` | Beklenen sonucu bilinen 1.000 çağrı | Eğitim, doğruluk ölçümü, yük testi |
+| `siniflar.json` | 18 türün sırası, kodu, adı, riski ve birimleri | Eğitim, servis, simülatör |
+| `uretilen/` | Eğitilmiş model (`siniflandirici.npz`), dönüşüm (`pca.npz`) ve bilgileri | Servis, simülatör |
+| `onbellek/ham_vektorler.npz` | 52 örnek ve 1.000 çağrının bge-m3 vektörleri; metin içermez | Testler ve ölçümler |
 
 ## Kurallar
 1. **Sızıntı yok:** Test çağrılarındaki cümleler olay kütüphanesinde bulunmaz. Aksi hâlde anlam araması "ezber" yapmış olur ve doğruluk ölçümü yanıltıcı çıkar.
@@ -21,9 +24,9 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
    Canlı sistemde gelen yeni çağrılar hiçbir bölüme girmez; sistem çalışırken öğrenmez.
 
 ## Örnek eklerken
-- Olay kütüphanesine her türden **en az 3** cümle; farklı kelimelerle aynı anlam.
+- Olay kütüphanesine her türden **en az 2** cümle; farklı kelimelerle aynı anlam.
 - Test çağrılarına özellikle zor durumlar: şiveli, kesik kesik, yazım hatalı, yabancı dil, hafife alınan kritik durumlar.
-- 10 bin senaryoluk yük testi bu çağrılardan **türetilerek** (konum ve zaman değiştirilerek) üretilecektir.
+- Yük testinin 10.000 çağrısı, 200 doğrulama çağrısından yinelenerek seçilir (`tests/yuk_testi.py`).
 
 ## Mevcut durum
 - Olay kütüphanesi (sürüm 1): 18 olay türü, 52 örnek

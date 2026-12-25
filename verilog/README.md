@@ -24,10 +24,10 @@ uv run python verilog/dogrula.py --dalga hibrit -o dalga.vcd      # GTKWave ile 
 uv run --with yowasp-yosys --with yowasp-nextpnr-ecp5 python verilog/sentez.py
 ```
 
-## Doğrulama (22 Aralık)
+## Doğrulama (25 Aralık)
 
-- 25 doğrulama çağrısı × 4 program: 100/100 birebir aynı.
-- 3000 rastgele program, 12 yapılandırma (yönlendirme açık/kapalı × 3 tahminci × 2 vdotm kipi): 3000/3000 aynı.
+- 25 doğrulama çağrısı × 2 program: 50/50 birebir aynı.
+- 2.000 rastgele program, 4 yapılandırma (yönlendirme açık/kapalı × tahmin yok/2 bit): 2.000/2.000 aynı.
 
 ## Sentez (22 Aralık; Lattice ECP5-25F, hız sınıfı 6; 5 yerleştirmenin ortancası)
 
@@ -36,6 +36,8 @@ uv run --with yowasp-yosys --with yowasp-nextpnr-ecp5 python verilog/sentez.py
 | Standart (yalnızca `mul`) | 45,1 (43,9–46,7) | 2198 | 615 | 3 |
 | Dört çarpımlı (+ `dot4`) | 43,0 (42,1–43,9) | 2290 | 615 | 7 |
 | Dört çarpımlı, tahmin yok | 42,6 (42,1–43,9) | 1689 | 413 | 7 |
+
+Bu ölçümden sonra denenip bırakılan iki birim (`vdotm`, perceptron tahminci) koddan çıkarıldı; sentez yinelenmedi.
 
 Hepsinde 40 blok RAM (80 KB bellek). Gerçek kartta denenmedi; MHz, araçların zamanlama hesabıdır.
 
