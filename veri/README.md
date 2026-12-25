@@ -4,7 +4,7 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 
 | Dosya | Ne için | Kim kullanır |
 |---|---|---|
-| `olay_kutuphanesi.json` | Olay türleri (risk + gereken birimler) ve her tür için örnek cümleler | AI-1 anlam araması, AI-2 eğitimi (BOM) |
+| `olay_kutuphanesi.json` | Olay türleri (risk + gereken birimler) ve her tür için örnek cümleler | Vektörün 8 bit ölçeği, geçici model testi |
 | `test_cagrilari.json` | Beklenen sonucu bilinen test ve demo çağrıları | Doğruluk ölçümü, demo, yük testi tohumu |
 
 ## Kurallar
@@ -14,7 +14,7 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 4. **Etiketler:** Her test çağrısı neyi sınadığını `etiketler` alanında belirtir (şive, panik, ses→metin hatası, çelişki, prompt injection...). Açıklamaları `test_cagrilari.json` içindedir.
 5. **Konum:** Erzurum indirme kutusunun içinde olmalıdır (enlem 39,84–39,97; boylam 41,08–41,40).
 6. **Bölümler (`bolum`):** Her test çağrısı tek bir bölüme aittir:
-   - `egitim`: PCA ve AI-2 (asılsızlık modeli) bunlardan öğrenir.
+   - `egitim`: Boyut küçültme (PCA) ve sınıflandırıcı bunlardan öğrenir.
    - `dogrulama`: Eşik ve ağırlık ayarı bunlarla yapılır.
    - `test`: Raporlanacak başarı oranı; **en sonda bir kez** açılır, ayar için kullanılmaz.
    Elle yazılan 30 çağrı her zaman `test`'tedir. Aynı gruptaki ve aynı numaradan gelen çağrılar aynı bölümde tutulur (bilgi sızmasın diye).
@@ -27,7 +27,6 @@ Tüm veriler **elle yazılmış ve kurgusaldır**; gerçek kişi, telefon numara
 
 ## Mevcut durum
 - Olay kütüphanesi (sürüm 1): 18 olay türü, 52 örnek
-- Riskli ifadeler (sürüm 1): 48
 - Test çağrıları (sürüm 3): **1000 çağrı**
   - Bölümler: 601 eğitim, 200 doğrulama, 199 test (olay türü, seviye ve asılsız oranı her bölümde dengeli)
   - 30'u elle yazılmış (`kaynak: elle`), 970'i elle yazılmış ifade kalıplarından türetilmiş (`kaynak: turetilmis`)
