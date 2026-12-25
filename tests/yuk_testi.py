@@ -2,9 +2,9 @@
 
 KULLANIM:
   1. terminal:  uv run python -m bom_calisma.servis          ← "hazir" olana kadar bekle, açık bırak
-  2. terminal:  uv run python tests/yuk_testi.py              ← 10.000 çağrı, afet senaryosu, hibrit (~1 saat)
+  2. terminal:  uv run python tests/yuk_testi.py              ← 10.000 çağrı, afet senaryosu, noron (~1 saat)
                 uv run python tests/yuk_testi.py --n 200      ← kısa deneme (~1–2 dk)
-                seçenekler: --senaryo normal|afet   --mimari hibrit|risc|cisc|python
+                seçenekler: --senaryo normal|afet   --mimari noron|hibrit|risc|python
   Ctrl+C ile durdurulursa o ana kadarki sonuçlar yine kaydedilir.
 
 Ne yapar: Çağrıları yuk_senaryolari.py ile AYNI şekilde seçer (doğrulama bölümü, tohum 112, afette KIRMIZI ×4),
@@ -57,7 +57,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Uçtan uca yük testi")
     ap.add_argument("--n", type=int, default=10_000)
     ap.add_argument("--senaryo", choices=list(SENARYO), default="afet")
-    ap.add_argument("--mimari", choices=["hibrit", "risc", "cisc", "python"], default="hibrit")
+    ap.add_argument("--mimari", choices=["noron", "hibrit", "risc", "python"], default="noron")
     arg = ap.parse_args()
 
     try:
@@ -131,7 +131,7 @@ def main() -> None:
     print(f"   hesaplayan simülatör {sim_sayi:,} / {n:,} · toplam çevrim {toplam_cevrim:,}")
 
     snr = KOK / "sonuclar" / "senaryolar.json"
-    if snr.exists() and n == arg.n and arg.mimari in ("risc", "hibrit", "cisc"):
+    if snr.exists() and n == arg.n and arg.mimari in ("risc", "hibrit", "noron"):
         try:
             beklenen_cevrim = json.loads(snr.read_text(encoding="utf-8"))["senaryolar"][arg.senaryo]["mimari"][arg.mimari]["toplam_cevrim"]
             if json.loads(snr.read_text(encoding="utf-8"))["senaryolar"][arg.senaryo]["cagri"] == n:
