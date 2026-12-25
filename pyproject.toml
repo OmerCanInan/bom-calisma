@@ -1,7 +1,7 @@
 [project]
 name = "bom-calisma"
 version = "0.1.0"
-description = "Add your description here"
+description = "112 çağrı metnini, simüle edilen bir RISC-V işlemcide sınıflandıran sistem"
 readme = "README.md"
 authors = [
     { name = "OmerCanInan", email = "omer1243a@gmail.com" }

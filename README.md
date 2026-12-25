@@ -25,6 +25,8 @@ varsa dil modeli onda, yoksa işlemcide çalışır.
    uv run python -m bom_calisma.servis
    ```
 
+   Kısa yolu: `uv run bom-calisma`
+
 3. İkinci bir pencerede örnek çağrıları gönder.
 
    ```
