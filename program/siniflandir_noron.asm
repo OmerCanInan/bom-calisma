@@ -1,5 +1,5 @@
 # ============================================================================
-# siniflandir_cisc.asm  —  AI-6 sınıflandırıcısı, CISC sürümü (Adım 9)
+# siniflandir_noron.asm  —  sınıflandırıcı, SATIR NÖRONLU sürüm (servisin varsayılanı)
 #
 # Python karşılığı: python_siniflandirici.siniflandir()
 #   skor[k] = Σ agirlik[k][i] · x[i] + sapma[k]      (k = 0..17, i = 0..127)
@@ -8,21 +8,19 @@
 #
 # Bellek yerleşimi (ayarlar/simulator.json → bellek.veri_yerlesimi; yükleyici doldurur):
 #      0  çağrı vektörü   128 × int8
-#    256  ağırlıklar      18 × 128 × int8, satır satır
+#    256  ağırlıklar      18 × 128 × int8, satır satır  (nöronun belleğinde de aynı adreste)
 #   2560  sapmalar        18 × int32
 #   2688  skorlar         18 × int32        ← program yazar
 #   2816  riskler         18 × uint8
 #   2880  sonuç           kazanan (int32), puan (int32)   ← program yazar
 #
 # Yazmaçlar:
-#   s0 ağırlık göstergesi (satırdan satıra kendiliğinden ilerler)
-#   s1 sapma göstergesi   s2 skor göstergesi   s3 kalan satır
+#   s0 ağırlık adresi     s1 sapma göstergesi  s2 skor göstergesi   s3 kalan satır
 #   s4 en büyük skor      s5 kazanan indeks    s6 şimdiki indeks
-#   t0 vektör adresi      a0 uzunluk → toplam
+#   t0 vektör adresi (hep 0)   t4 sapma        a0 toplam
 #
-# CISC: iç döngü yok. vdotm bir satırın 128 çarp-toplamını TEK komutta yapar
-#   (işlemcinin içindeki sıralayıcı döngüyü yürütür; 3 + 3n çevrim, boru hattı bekler).
-#   li a0, 128: yazmaç kipinde uzunluk buradan okunur; sabit kipte (varsayılan) yok sayılır.
+# İç döngü yok: noron bir satırın 128 çarp-toplamını tek komutta yapar (36 çevrim).
+# Önce agirlik_kopyala.asm bir kez çalışmış olmalıdır; yoksa nöronun belleği boştur.
 # ============================================================================
 .text
         li   s0, 256              # ağırlıkların başı
@@ -32,12 +30,11 @@
         li   s4, -2147483648      # en büyük skor: en küçük 32-bit sayıdan başla
         li   s5, 0                # kazanan
         li   s6, 0                # şimdiki satır
+        li   t0, 0                # vektörün başı
 
 satir:
         lw   t4, 0(s1)            # sapma
-        li   t0, 0                # vektörün başı
-        li   a0, 128              # uzunluk (yazmaç kipinde)
-        vdotm a0, t0, s0          # a0 = Σ x[i] · w[k][i], i = 0..127
+        noron a0, t0, s0          # a0 = Σ x[i] · w[k][i], i = 0..127
         addi s0, s0, 128          # bir sonraki ağırlık satırı
 
         add  a0, a0, t4           # + sapma → skor[k]
