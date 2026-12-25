@@ -15,6 +15,7 @@ Thumbs.db
 # Çalışma çıktıları
 iz/*.json
 *.log
+kayit/
 
 # Harici araçlar (RARS vb.) — depoya girmez
 araclar/

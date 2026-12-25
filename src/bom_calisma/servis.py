@@ -1,4 +1,4 @@
-"""BOM servisi: VY'nin çağrı metnini gönderdiği pencere (Adım 3).
+"""BOM servisi: VY'nin çağrı metnini gönderdiği pencere.
 
 Akıştaki yeri:
   VY ──POST /siniflandir──► [servis] → bge-m3 → Donusturucu → siniflandir → [servis] ──► VY
@@ -13,10 +13,12 @@ Kurallar:
   - bge-m3 servis açılırken BİR KEZ, arka planda yüklenir (~30 sn; bu sürede /saglik "yukleniyor"
     der, sınıflandırma 503 döner). Sonra her çağrı ~0,1 sn.
   - Metin saklanmaz ve kayda yazılmaz (KVKK). Hatalar servis penceresine metinsiz yazılır.
-  - Model ya da dönüşüm dosyasının boyutları yanlışsa servis hazır olmaz.
+  - Her istek için süre, program, hesabın yeri, tür ve hata kodu kayit/servis_kaydi.jsonl'a eklenir.
+  - Model ya da dönüşüm dosyasının boyutları yanlışsa ya da satır nöronunun ağırlık kopyası
+    sınamayı geçmezse servis hazır olmaz.
   - Metin yalnızca vektöre çevrilir; içindeki talimatlar hiçbir şeyi değiştiremez.
   - Hesabı simülatör yapar: istenen mimarinin programı (program/siniflandir_<mimari>.asm), 5 aşamalı
-    boru hattında (hesaplayan: "simulator", cevrim_sayisi dolu). Varsayılan mimari "hibrit".
+    boru hattında (hesaplayan: "simulator", cevrim_sayisi dolu). Varsayılan "noron".
     mimari "python" ise ya da simülatör hata verirse Python hesaplar.
 """
 
@@ -34,10 +36,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from .python_siniflandirici import Donusturucu, Model, siniflandir
+from .servis_kaydi import ServisKaydi
 from .simulator.siniflandirma import SimulatorSiniflandirici
 
 KOK = Path(__file__).resolve().parents[2]
 EN_UZUN_METIN = 2000
+KAYIT_DOSYASI = KOK / "kayit" / "servis_kaydi.jsonl"
 ADRES, KAPI = "127.0.0.1", 8100
 
 # Kodlayıcı: metni 1024 sayılık vektöre çeviren fonksiyon. Gerçekte bge-m3; testte önbellek.
@@ -51,7 +55,7 @@ class Istek(BaseModel):
     model_config = ConfigDict(extra="forbid")
     cagri_id: str
     metin: str
-    mimari: Literal["hibrit", "risc", "cisc", "python"] = "hibrit"
+    mimari: Literal["noron", "hibrit", "risc", "python"] = "noron"
 
 
 # NE İŞE YARAR: Sözleşmedeki hata cevabını tek yerden üretir (her hatada aynı biçim).
@@ -95,13 +99,16 @@ def bge_m3_yukle() -> Kodlayici:
 # ------------------------------------------------------------------ uygulama
 # NE İŞE YARAR: Servis uygulamasını kurar. Parçalar dışarıdan verilebilir (testler için);
 #               verilmezse gerçekleri yüklenir: bge-m3, PCA dosyası, eğitilmiş model, simülatör.
-#               simulatorlu=False: yalnızca Python hesabı (Adım 3 testleri sözleşmeyi böyle sınar).
+#               simulatorlu=False: yalnızca Python hesabı (tests/test_servis.py sözleşmeyi böyle sınar).
+#               kayit: servis kaydının dosyası; None ise kayıt tutulmaz.
 # KULLANAN: main, tests/test_servis.py
 def olustur(kodlayici: Optional[Kodlayici] = None,
             donusturucu: Optional[Donusturucu] = None,
             model: Optional[Model] = None,
             yukleyici: Optional[Callable[[], Kodlayici]] = None,
-            simulatorlu: bool = True) -> FastAPI:
+            simulatorlu: bool = True,
+            kayit: Optional[Path] = None) -> FastAPI:
+    defter = ServisKaydi(kayit)
     durum = {"hazir": False, "sorun": None}
     parca = {"kodlayici": kodlayici, "donusturucu": donusturucu, "model": model, "sim": None}
     kilit = threading.Lock()   # bge-m3 aynı anda tek çağrıyla çalışsın
@@ -115,7 +122,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             parca["donusturucu"].denetle()
             parca["model"].denetle()
             if simulatorlu:
-                parca["sim"] = SimulatorSiniflandirici(parca["model"])   # programı bir kez çevirir
+                parca["sim"] = SimulatorSiniflandirici(parca["model"])   # çevirir, ağırlıkları kopyalar, kopyayı sınar
             if parca["kodlayici"] is None:
                 parca["kodlayici"] = (yukleyici or bge_m3_yukle)()
             durum["hazir"] = True
@@ -140,6 +147,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             cagri_id = govde.get("cagri_id") if isinstance(govde, dict) else None
         except Exception:
             cagri_id = None
+        defter.yaz(0.0, None, hata="gecersiz_istek")
         return hata(cagri_id if isinstance(cagri_id, str) else None,
                     "gecersiz_istek", "İstek sözleşmeye uymuyor (alanlar: cagri_id, metin, mimari)", 400)
 
@@ -153,15 +161,20 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
     # NE İŞE YARAR: Asıl iş: metin → olay türü + anlam puanı.
     @uygulama.post("/siniflandir")
     def siniflandir_istegi(istek: Istek, yanit: Response):
+        t0 = time.perf_counter()
+
+        def reddet(kod: str, mesaj: str, http: int) -> JSONResponse:
+            defter.yaz(1000 * (time.perf_counter() - t0), istek.mimari, hata=kod)
+            return hata(istek.cagri_id, kod, mesaj, http)
+
         if not istek.metin.strip():
-            return hata(istek.cagri_id, "bos_metin", "Metin boş", 400)
+            return reddet("bos_metin", "Metin boş", 400)
         if len(istek.metin) > EN_UZUN_METIN:
-            return hata(istek.cagri_id, "cok_uzun", f"Metin {EN_UZUN_METIN} karakterden uzun", 400)
+            return reddet("cok_uzun", f"Metin {EN_UZUN_METIN} karakterden uzun", 400)
         if not durum["hazir"]:
             mesaj = "Model yüklenemedi" if durum["sorun"] else "Model hâlâ yükleniyor, birkaç saniye sonra yeniden deneyin"
-            return hata(istek.cagri_id, "model_yok", mesaj, 503)
+            return reddet("model_yok", mesaj, 503)
         try:
-            t0 = time.perf_counter()
             with kilit:
                 t1 = time.perf_counter()                          # t1 - t0: sıra bekleme (kilit)
                 ham = parca["kodlayici"](istek.metin)             # 1024 ondalıklı sayı
@@ -180,13 +193,14 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
             if sonuc is None:
                 sonuc = siniflandir(parca["model"], x8)           # Python hesabı
             t4 = time.perf_counter()
-            # Aşama süreleri standart Server-Timing başlığında (ms); JSON sözleşmesi değişmez (Adım 11).
+            # Aşama süreleri standart Server-Timing başlığında (ms); JSON sözleşmesi değişmez.
             yanit.headers["Server-Timing"] = (f"bekleme;dur={1000 * (t1 - t0):.2f}, bge;dur={1000 * (t2 - t1):.2f}, "
                                               f"donusum;dur={1000 * (t3 - t2):.2f}, sim;dur={1000 * (t4 - t3):.2f}")
         except Exception as e:
             # Mesaj metin içerebilir: pencereye yalnızca hatanın türü yazılır, cevaba hiçbir ayrıntı konmaz.
             print(f"İÇ HATA · {type(e).__name__}", flush=True)
-            return hata(istek.cagri_id, "ic_hata", "Sınıflandırma sırasında hata", 500)
+            return reddet("ic_hata", "Sınıflandırma sırasında hata", 500)
+        defter.yaz(1000 * (t4 - t0), istek.mimari, hesaplayan, sonuc["olay_turu"])
         return {
             "cagri_id": istek.cagri_id,
             "durum": "tamam",
@@ -204,7 +218,7 @@ def olustur(kodlayici: Optional[Kodlayici] = None,
 # KULLANAN: komut satırı (uv run python -m bom_calisma.servis)
 def main() -> None:
     import uvicorn
-    uvicorn.run(olustur(), host=ADRES, port=KAPI, access_log=False)   # erişim kaydı kapalı: metin hiçbir yere yazılmaz
+    uvicorn.run(olustur(kayit=KAYIT_DOSYASI), host=ADRES, port=KAPI, access_log=False)   # erişim kaydı kapalı: metin hiçbir yere yazılmaz
 
 
 if __name__ == "__main__":

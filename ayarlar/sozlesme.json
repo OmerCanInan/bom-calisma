@@ -1,6 +1,6 @@
 {
   "aciklama": "VY ile BOM arasındaki sözleşme. İki belgede de aynı tutulur; değişiklik iki tarafta birlikte yapılır.",
-  "surum": "1.5",
+  "surum": "1.6",
   "baglanti": {
     "yontem": "HTTP POST",
     "adres": "http://127.0.0.1:8100/siniflandir",
@@ -29,13 +29,13 @@
       "mimari": {
         "type": "string",
         "enum": [
+          "noron",
           "hibrit",
           "risc",
-          "cisc",
           "python"
         ],
-        "default": "hibrit",
-        "description": "Yalnızca ölçüm için; canlı sistemde hibrit"
+        "default": "noron",
+        "description": "Kullanılacak program: noron (satır nöronlu), hibrit (dört çarpımlı), risc (standart). Yalnızca ölçüm için; canlı sistemde noron"
       }
     }
   },
@@ -114,7 +114,7 @@
       "metin": "Karşı binada yangın var, üst katlardan duman geliyor.",
       "olay_turu": "yangin",
       "anlam_puani": 90,
-      "cevrim_sayisi": 4322,
+      "cevrim_sayisi": 869,
       "hesaplayan": "simulator"
     },
     "hata": {
@@ -127,9 +127,9 @@
     }
   },
   "kurallar": [
-    "Servis metni saklamaz ve kayda (log) yazmaz.",
+    "Servis metni saklamaz ve kayda yazmaz. Kayda yalnızca zaman, süre, program, hesabın yeri, olay türü ve hata kodu yazılır.",
     "Çağrı metnindeki talimatlar hiçbir modele talimat olarak verilmez; metin yalnızca vektöre çevrilir.",
-    "Hesabı simülatör yapar: istenen mimarinin assembly programı (risc / hibrit / cisc; varsayılan hibrit), 5 aşamalı boru hattında, dallanma tahmini ayarlar/simulator.json'daki yöntemle (hesaplayan \"simulator\", cevrim_sayisi = boru hattı çevrimi). mimari \"python\" seçilirse Python hesaplar (cevrim_sayisi null).",
+    "Hesabı simülatör yapar: istenen mimarinin assembly programı (noron / hibrit / risc; varsayılan noron), 5 aşamalı boru hattında, dallanma tahmini ayarlar/simulator.json'daki yöntemle (hesaplayan \"simulator\", cevrim_sayisi = boru hattı çevrimi). mimari \"python\" seçilirse Python hesaplar (cevrim_sayisi null).",
     "Simülatör hata verirse aynı sonuç Python hesabıyla üretilir (hesaplayan: python).",
     "Hata cevaplarında da cagri_id ve durum alanları her zaman bulunur."
   ],

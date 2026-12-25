@@ -1,4 +1,4 @@
-"""Adım 3 testleri: servis ve sözleşme (T13).
+"""Servis ve sözleşme testleri.
 
 Çalıştırma (proje klasöründe):  uv run python tests/test_servis.py
 
@@ -12,8 +12,10 @@ import dataclasses
 import io
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
+from typing import get_args
 
 import numpy as np
 
@@ -23,7 +25,7 @@ sys.path.insert(0, str(KOK / "src"))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from bom_calisma.python_siniflandirici import Donusturucu, Model, siniflandir  # noqa: E402
-from bom_calisma.servis import olustur  # noqa: E402
+from bom_calisma.servis import Istek, olustur  # noqa: E402
 
 
 def kontrol(ad, kosul):
@@ -188,5 +190,50 @@ with TestClient(olustur(kodlayici=patlayan, simulatorlu=False)) as istemci:
     kontrol("hata mesajında metin sızmıyor", "özel sağlık" not in r.text)
     kontrol("hatanın türü pencerede yazıyor, metin yazmıyor",
             "RuntimeError" in pencere.getvalue() and "özel sağlık" not in pencere.getvalue())
+
+# ------------------------------------------------------------------ servis kaydı (belge 5.1.1; K8: metin yazılmaz)
+OZEL = "zümrütkaplan"                      # başka hiçbir yerde geçmeyen sözcük
+KAYIT_ALANLARI = {"zaman", "sure_ms", "program", "hesaplayan", "olay_turu", "hata"}
+with tempfile.TemporaryDirectory() as td:
+    dosya = Path(td) / "alt" / "servis_kaydi.jsonl"
+    gizli = f"{OZEL} mahallesinde yangın var"
+    sozluk[gizli] = sozluk[c["metin"]]
+    pencere = io.StringIO()
+    with contextlib.redirect_stdout(pencere), TestClient(olustur(kodlayici=onbellek_kodlayici, kayit=dosya)) as ist:
+        hazir_bekle(ist)
+        ist.post("/siniflandir", json={"cagri_id": OZEL, "metin": gizli})
+        ist.post("/siniflandir", json={"cagri_id": "K2", "metin": gizli, "mimari": "python"})
+        ist.post("/siniflandir", json={"cagri_id": "K3", "metin": ""})
+        ist.post("/siniflandir", json={"cagri_id": "K4", "metin": OZEL * 200})
+        ist.post("/siniflandir", json={"cagri_id": "K5", "metin": gizli, "ek": OZEL})
+        ist.post("/siniflandir", json={"cagri_id": "K6", "metin": OZEL})        # sözlükte yok → iç hata
+    ham_kayit = dosya.read_text(encoding="utf-8")
+    satirlar = [json.loads(s) for s in ham_kayit.splitlines()]
+    kontrol(f"her istek bir satır, alanlar belgedeki gibi ({len(satirlar)} satır)",
+            len(satirlar) == 6 and all(set(s) == KAYIT_ALANLARI for s in satirlar))
+    kontrol("başarılı istek: süre, program, hesaplayan ve tür yazılıyor",
+            satirlar[0]["program"] == "noron" and satirlar[0]["hesaplayan"] == "simulator" and satirlar[0]["sure_ms"] > 0
+            and satirlar[0]["olay_turu"] == "nefes_darligi" and satirlar[0]["hata"] is None
+            and satirlar[1]["hesaplayan"] == "python")
+    kontrol("hatalı istek: yalnızca hata kodu yazılıyor",
+            [s["hata"] for s in satirlar[2:]] == ["bos_metin", "cok_uzun", "gecersiz_istek", "ic_hata"]
+            and all(s["olay_turu"] is None for s in satirlar[2:]))
+    kontrol("K8: metindeki özel sözcük kayıtta ve servis penceresinde yok",
+            OZEL not in ham_kayit and OZEL not in pencere.getvalue())
+with tempfile.TemporaryDirectory() as td:            # kayıt yazılamıyorsa (yol bir klasör) servis durmaz
+    pencere = io.StringIO()
+    with contextlib.redirect_stdout(pencere), TestClient(olustur(kodlayici=onbellek_kodlayici, kayit=Path(td))) as ist:
+        hazir_bekle(ist)
+        r = [ist.post("/siniflandir", json={"cagri_id": "K7", "metin": gizli}).status_code for _ in range(2)]
+    kontrol("kayıt dosyasına yazılamazsa çağrı yine cevaplanıyor, uyarı bir kez yazılıyor",
+            r == [200, 200] and pencere.getvalue().count("KAYIT YAZILAMADI") == 1)
+
+# ------------------------------------------------------------------ sözleşme dosyası ile servis aynı mı?
+s_mim = sozlesme["istek"]["properties"]["mimari"]
+s_kod = set(sozlesme["yanit"]["properties"]["hata"]["properties"]["kod"]["enum"])
+kontrol(f"sözleşme {sozlesme['surum']}: varsayılan '{s_mim['default']}', programlar servisle aynı",
+        s_mim["default"] == Istek.model_fields["mimari"].default == "noron"
+        and set(s_mim["enum"]) == set(get_args(Istek.model_fields["mimari"].annotation)))
+kontrol("kayıttaki hata kodlarının hepsi sözleşmede var", {s["hata"] for s in satirlar[2:]} <= s_kod)
 
 print("\nGerçek bge-m3 ile deneme: uv run python tests/dene_servis.py")
