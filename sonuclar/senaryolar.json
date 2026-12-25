@@ -1,5 +1,5 @@
 {
-  "aciklama": "Adım 11 senaryoları. Çağrılar doğrulama bölümünden, yerine koyarak, tohum 112.",
+  "aciklama": "Senaryolar. Çağrılar doğrulama bölümünden, yerine koyarak, tohum 112.",
   "senaryolar": {
     "normal": {
       "cagri": 1000,
@@ -22,17 +22,11 @@
           "en_az": 4320,
           "en_cok": 4344
         },
-        "hibrit_acik": {
-          "toplam_cevrim": 3032256,
-          "ortalama": 3032.256,
-          "en_az": 3024,
-          "en_cok": 3048
-        },
-        "cisc": {
-          "toplam_cevrim": 7224256,
-          "ortalama": 7224.256,
-          "en_az": 7216,
-          "en_cok": 7240
+        "noron": {
+          "toplam_cevrim": 871256,
+          "ortalama": 871.256,
+          "en_az": 863,
+          "en_cok": 887
         }
       }
     },
@@ -57,17 +51,11 @@
           "en_az": 4320,
           "en_cok": 4344
         },
-        "hibrit_acik": {
-          "toplam_cevrim": 30309300,
-          "ortalama": 3030.93,
-          "en_az": 3024,
-          "en_cok": 3048
-        },
-        "cisc": {
-          "toplam_cevrim": 72229300,
-          "ortalama": 7222.93,
-          "en_az": 7216,
-          "en_cok": 7240
+        "noron": {
+          "toplam_cevrim": 8699300,
+          "ortalama": 869.93,
+          "en_az": 863,
+          "en_cok": 887
         }
       }
     }

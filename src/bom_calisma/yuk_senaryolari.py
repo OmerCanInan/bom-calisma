@@ -1,4 +1,4 @@
-"""Senaryolar (Adım 11): normal gün (1.000 çağrı) ve afet (10.000 çağrı).
+"""Senaryolar: normal gün (1.000 çağrı) ve afet (10.000 çağrı).
 
 Çalıştırma (proje klasöründe):  uv run python -m bom_calisma.yuk_senaryolari
 
@@ -27,7 +27,7 @@ from .python_siniflandirici import Donusturucu, Model, siniflandir
 from .simulator.siniflandirma import KOK
 
 SONUC_DOSYA = KOK / "sonuclar" / "senaryolar.json"
-MIMARILER = ["risc", "hibrit", "hibrit_acik", "cisc"]
+MIMARILER = ["risc", "hibrit", "noron"]
 SENARYOLAR = [("normal", 1_000, 1), ("afet", 10_000, 4)]      # (ad, çağrı sayısı, KIRMIZI ağırlığı)
 TOHUM = 112
 
@@ -65,14 +65,14 @@ def main() -> None:
     print(f"  {len(sonuc)} çalıştırma, hepsi Python ile birebir ({time.time() - bas:.0f} sn)\n")
 
     RISCE = "RISC'e göre"
-    rapor = {"aciklama": "Adım 11 senaryoları. Çağrılar doğrulama bölümünden, yerine koyarak, tohum 112.",
+    rapor = {"aciklama": "Senaryolar. Çağrılar doğrulama bölümünden, yerine koyarak, tohum 112.",
              "senaryolar": {}}
     for ad, n, kirmizi_agirlik in SENARYOLAR:
         rng = random.Random(TOHUM)
         agirlik = [kirmizi_agirlik if c["beklenen"]["seviye"] == "KIRMIZI" else 1 for c in cagrilar]
         secilen = rng.choices(cagrilar, weights=agirlik, k=n)
 
-        # doğruluk (mimariden bağımsız: dört mimari de aynı türü ve puanı veriyor, yukarıda denetlendi)
+        # doğruluk (mimariden bağımsız: üç program da aynı türü ve puanı veriyor, yukarıda denetlendi)
         ilk = MIMARILER[0]
         tur_say = tur_dogru = renk_uyum = kirmizi = kacan = 0
         for c in secilen:

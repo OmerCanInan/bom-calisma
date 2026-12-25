@@ -1,0 +1,92 @@
+{
+  "aciklama": "Üç programın çağrı başına ortalamaları. Her çalıştırma Python hesabıyla birebir aynı.",
+  "cagri_sayisi": 25,
+  "cagri_bolumu": "dogrulama",
+  "kopyalama_cevrimi": 2317,
+  "programlar": [
+    {
+      "program": "risc",
+      "ad": "standart",
+      "tahmin": "yok",
+      "cevrim": 21010.0,
+      "komut": 16370.8,
+      "bekleme": 0.0,
+      "bosaltma": 4635.2,
+      "ek_cevrim": 0.0,
+      "bellek_okuma": 4627.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 0.0,
+      "standarda_gore": null
+    },
+    {
+      "program": "risc",
+      "ad": "standart",
+      "tahmin": "2bit",
+      "cevrim": 16424.08,
+      "komut": 16370.8,
+      "bekleme": 0.0,
+      "bosaltma": 49.28,
+      "ek_cevrim": 0.0,
+      "bellek_okuma": 4627.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 0.0,
+      "standarda_gore": 1.0
+    },
+    {
+      "program": "hibrit",
+      "ad": "dört çarpımlı",
+      "tahmin": "yok",
+      "cevrim": 5458.0,
+      "komut": 4274.8,
+      "bekleme": 0.0,
+      "bosaltma": 1179.2,
+      "ek_cevrim": 0.0,
+      "bellek_okuma": 1171.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 0.0,
+      "standarda_gore": 3.009175522169293
+    },
+    {
+      "program": "hibrit",
+      "ad": "dört çarpımlı",
+      "tahmin": "2bit",
+      "cevrim": 4328.08,
+      "komut": 4274.8,
+      "bekleme": 0.0,
+      "bosaltma": 49.28,
+      "ek_cevrim": 0.0,
+      "bellek_okuma": 1171.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 0.0,
+      "standarda_gore": 3.7947727398754187
+    },
+    {
+      "program": "noron",
+      "ad": "satır nöronlu",
+      "tahmin": "yok",
+      "cevrim": 923.0,
+      "komut": 225.8,
+      "bekleme": 0.0,
+      "bosaltma": 63.2,
+      "ek_cevrim": 630.0,
+      "bellek_okuma": 595.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 576.0,
+      "standarda_gore": 17.794236186348865
+    },
+    {
+      "program": "noron",
+      "ad": "satır nöronlu",
+      "tahmin": "2bit",
+      "cevrim": 871.08,
+      "komut": 225.8,
+      "bekleme": 0.0,
+      "bosaltma": 11.28,
+      "ek_cevrim": 630.0,
+      "bellek_okuma": 595.0,
+      "bellek_yazma": 20.0,
+      "agirlik_okuma": 576.0,
+      "standarda_gore": 18.8548468567755
+    }
+  ]
+}
