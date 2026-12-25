@@ -57,7 +57,7 @@ class Program:
 
 
 # NE İŞE YARAR: komut_seti.json'daki komutları "ad → tanım" sözlüğüne çevirir.
-#   ozel=True (varsayılan): bizim eklediğimiz dot4 ve vdotm de dahil (Adım 9).
+#   ozel=True (varsayılan): bizim eklediğimiz dot4 ve noron da dahil.
 #   ozel=False: yalnızca standart RV32I + mul (RARS karşılaştırması için).
 # KULLANAN: cevir, simülatör, testler.
 def komut_seti_yukle(dosya: Path = KOMUT_SETI, ozel: bool = True) -> dict:

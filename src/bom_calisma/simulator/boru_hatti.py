@@ -19,9 +19,9 @@ en yavaş KOMUT kadar değil). Üç şey bu ideali bozar; simülatörün ölçt�
      yönlendirmeyle bile kaçınılmazdır (load-use).
   2. Kontrol çakışması: dallanma EX'te çözülür. O ana kadar arkasından 2 komut getirilmiştir
      IF'te tahmin edilen adresten. Tahmin yanlış çıkarsa bu 2 komut çöpe atılır → 2 çevrim ceza.
-     Tahmin: yok (hep "alınmayacak") / 2-bit sayaç / perceptron (Adım 8, dallanma_tahmini.py).
+     Tahmin: yok (hep "alınmayacak") / 2-bit sayaç (dallanma_tahmini.py).
   3. Yapısal çakışma: Harvard bellek sayesinde yok (komut ve veri aynı çevrimde okunabilir).
-  4. Çok çevrimli komut (vdotm, CISC, Adım 9): EX aşaması 3 + 3n çevrim meşgul kalır; arkadaki
+  4. Çok çevrimli komut (noron, satir_noronu.py): EX aşaması 36 çevrim meşgul kalır; arkadaki
      komutlar bekler, öndekiler (MEM, WB) bitmeye devam eder. Ölçü: ek_cevrim.
 
 Yazmaç dosyası çevrimin ilk yarısında yazılır, ikinci yarısında okunur: WB ile ID aynı çevrimde
@@ -35,8 +35,9 @@ from collections import Counter
 from ..assembler import Program, komut_seti_yukle
 from ..tam_sayi_islemleri import isaretsiz32, sar32
 from .bellek import Istisna, KomutBellegi, VeriBellegi, ayarlar_yukle
-from .tek_cevrimli_islemci import BOY, Sonuc, cozme_tablosu, cozumle, vdotm_ayar, vdotm_hesapla, vdotm_maliyet, yurut
+from .tek_cevrimli_islemci import BOY, Sonuc, cozme_tablosu, cozumle, yurut
 from .dallanma_tahmini import HedefTamponu, tahminci_olustur
+from .satir_noronu import AgirlikBellegi, SatirNoronu
 
 # Hangi komut grubu hangi kaynak yazmaçları okur (çakışma denetimi için)
 OKUNAN = {"R": (1, 1), "I-alu": (1, 0), "yükle": (1, 0), "sakla": (1, 1), "dallan": (1, 1),
@@ -66,7 +67,7 @@ class Kayit:
 # KULLANAN: testler, komut satırı.  İLERİDE: Adım 8'de tahminci IF'e eklenir; Adım 7–9'da servis ve ölçümler.
 class BoruHatti:
     def __init__(self, program: Program, ayarlar: dict = None, ks: dict = None,
-                 yonlendirme: bool = None, iz: bool = None, tahmin: str = None):
+                 yonlendirme: bool = None, iz: bool = None, tahmin: str = None, agirlik: AgirlikBellegi = None):
         ay = ayarlar or ayarlar_yukle()
         bh = ay["boru_hatti"]
         self.yonlendirme = bh["yonlendirme"] if yonlendirme is None else yonlendirme
@@ -75,13 +76,13 @@ class BoruHatti:
         # "yok" kipinde hedef tamponu da yok: Adım 6'daki davranışın birebir aynısı
         self.btb = None if self.tahminci.ad == "yok" else HedefTamponu(dt["hedef_tamponu"]["boyut"])
         self.kosullu = self.yanlis = 0          # çözülen koşullu dallanma / yanlış tahmin edilen
-        self.vdotm_kip, self.vdotm_sabit = vdotm_ayar(ay)
-        self.cok_kalan = None                    # çok çevrimli komutun (vdotm) EX'te kalan çevrimi
-        self.ek_cevrim = 0
+        self.ek_cevrim = self.bellek_okuma = self.bellek_yazma = 0
         self.iz_tut = bh["iz"] if iz is None else iz
         self.en_fazla_cevrim = ay["en_fazla_cevrim"]
         self.komut = KomutBellegi(program.komutlar, ay["bellek"]["komut_bellegi_bayt"])
         self.veri = VeriBellegi(ay["bellek"]["veri_bellegi_bayt"], bytes(program.veri))
+        self.agirlik = agirlik or AgirlikBellegi(ay["noron"]["agirlik_bellegi_bayt"])
+        self.noron = SatirNoronu(self.veri, self.agirlik, ay["noron"]["uzunluk"])
         self.tablo = cozme_tablosu(ks or komut_seti_yukle())
         self.x = [0] * 32
         self.pc = 0
@@ -138,24 +139,25 @@ class BoruHatti:
             if mem.s["oku"]:
                 boy, isaretli = BOY[mem.ad]
                 mem.okunan = self.veri.oku(mem.sonuc, boy, isaretli, mem.pc)
+                self.bellek_okuma += 1
             elif mem.s["yazb"]:
                 self.veri.yaz(mem.sonuc, BOY[mem.ad][0], mem.r2, mem.pc)
+                self.agirlik.yansit(mem.sonuc, BOY[mem.ad][0], mem.r2)      # nöronun kopyası da güncellenir
+                self.bellek_yazma += 1
 
         # ---- EX: hesapla; dallanma/atlama burada çözülür, tahmin burada denetlenir
         hedef = None                             # yanlış tahminde gidilecek doğru adres
         if ex is not None:
             if ex.istisna:                       # buraya geldiyse doğru yoldadır → gerçek hata
                 raise Istisna(ex.istisna, ex.pc)
-            if ex.ad == "vdotm":                 # CISC: EX aşaması n eleman boyunca meşgul
-                if self.cok_kalan is None:       # ilk çevrim: işlenenleri al, işi yap, süreyi hesapla
+            if ex.ad == "noron":                 # EX aşaması birim bitene kadar meşgul
+                if self.noron.bitti:             # ilk çevrim: adresleri al, birimi başlat
                     ex.r1 = self._islenen(ex.a["rs1"], ex.r1, mem, wb)
                     ex.r2 = self._islenen(ex.a["rs2"], ex.r2, mem, wb)
-                    n = self.vdotm_sabit if self.vdotm_kip == "sabit" else \
-                        self._islenen(ex.a["rd"], self.x[ex.a["rd"]], mem, wb)   # 2. çevrimde aynı kapıdan
-                    ex.sonuc = vdotm_hesapla(self.veri, ex.r1, ex.r2, n, ex.pc)
-                    self.cok_kalan = vdotm_maliyet(n, self.vdotm_kip) - 1
-                if self.cok_kalan > 0:           # hâlâ meşgul: arkadakiler bekler, MEM'e kabarcık
-                    self.cok_kalan -= 1
+                    self.noron.basla(ex.r1, ex.r2, ex.pc)
+                else:
+                    self.noron.ilerle()
+                if not self.noron.bitti:         # hâlâ meşgul: arkadakiler bekler, MEM'e kabarcık
                     self.ek_cevrim += 1
                     if self.iz_tut:
                         self.iz.append({"cevrim": self.cevrim, "olay": "çok çevrim", "cope": [],
@@ -165,7 +167,7 @@ class BoruHatti:
                                                if k is not None}})
                     self.mem_wb, self.ex_mem = mem, None
                     return not self.bitti
-                self.cok_kalan = None            # son çevrim: normal akışla MEM'e geçer
+                ex.sonuc = self.noron.toplam     # son çevrim: normal akışla MEM'e geçer
             elif ex.ad != "ecall":
                 ex.r1 = self._islenen(ex.a["rs1"], ex.r1, mem, wb)
                 ex.r2 = self._islenen(ex.a["rs2"], ex.r2, mem, wb)
@@ -190,8 +192,6 @@ class BoruHatti:
         if idk is not None and idk.istisna is None:
             o1, o2 = OKUNAN[idk.s["ad"]]
             kullanilan = [r for r, o in ((idk.a["rs1"], o1), (idk.a["rs2"], o2)) if o and r]
-            if idk.ad == "vdotm" and self.vdotm_kip == "yazmac" and idk.a["rd"]:
-                kullanilan.append(idk.a["rd"])      # uzunluk rd'den okunur
             if self.yonlendirme:
                 # load-use: EX'teki komut yükleme ve sonucunu bu komut istiyor → 1 çevrim bekle
                 bekle = ex is not None and ex.s["oku"] and any(ex.yazar(r) for r in kullanilan)
@@ -258,7 +258,7 @@ class BoruHatti:
                      self.bekleme, self.bosaltma, self.iz,
                      {"yontem": self.tahminci.ad, "kosullu": self.kosullu, "yanlis": self.yanlis,
                       "isabet": 1 - self.yanlis / self.kosullu if self.kosullu else 1.0},
-                     self.ek_cevrim)
+                     self.ek_cevrim, self.bellek_okuma + self.noron.okuma, self.bellek_yazma, self.noron.okuma)
 
 
 # NE İŞE YARAR: İzi ders kitabındaki boru hattı şeması olarak yazar: her GETİRME bir satır

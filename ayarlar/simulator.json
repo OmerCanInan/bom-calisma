@@ -1,6 +1,6 @@
 {
-  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7; dallanma_tahmini: Adım 8; cisc: Adım 9.",
-  "surum": "1.4",
+  "aciklama": "Simülatör ayarları. bellek: Adım 5; boru_hatti: Adım 6; veri_yerlesimi: Adım 7; dallanma_tahmini: Adım 8; noron: satır nöronu.",
+  "surum": "1.5",
   "bellek": {
     "yapi": "harvard",
     "yapi_notu": "Komut ve veri ayrı belleklerde, ikisi de 0 adresinden başlar. Bir çevrimde hem komut hem veri okunabilir.",
@@ -48,8 +48,7 @@
     "yontem": "2bit",
     "secenekler": [
       "yok",
-      "2bit",
-      "perceptron"
+      "2bit"
     ],
     "not": "IF'te tahmin, EX'te denetim. Yanlış tahmin = 2 çevrim. 'yok' = hep alınmaz, hedef tamponu yok (Adım 6 davranışı).",
     "hedef_tamponu": {
@@ -59,22 +58,12 @@
       "tablo_boyutu": 64,
       "baslangic": 1,
       "not": "0 güçlü alınmaz … 3 güçlü alınır; başlangıç 1 = zayıf alınmaz"
-    },
-    "perceptron": {
-      "tablo_boyutu": 64,
-      "gecmis_uzunlugu": 12,
-      "agirlik_bit": 8,
-      "esik_formulu": "int(1.93 × gecmis_uzunlugu + 14)"
     }
   },
-  "cisc": {
-    "vdotm_uzunluk": "sabit",
-    "secenekler": [
-      "sabit",
-      "yazmac"
-    ],
-    "sabit_uzunluk": 128,
-    "not": "sabit: uzunluk hep sabit_uzunluk, maliyet 3 + 3n. yazmac: uzunluk rd'nin eski değeri (ikinci çevrimde okunur), maliyet 4 + 3n; 64/256 boyut ölçümleri bu kiple yapılır."
+  "noron": {
+    "uzunluk": 128,
+    "agirlik_bellegi_bayt": 4096,
+    "not": "Satır nöronu: bir komutta işlenen sayı ve nöronun kendi belleği. Veri belleğinin ilk 4096 baytına yapılan her yazma buraya da yansır."
   },
   "en_fazla_cevrim": 10000000
 }
